@@ -1,0 +1,1125 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>聖誕 QR：輸入網址，長成聖誕樹</title>
+  <meta name="description" content="貼上網址，觀看其 QR 碼長成 3D ASCII 聖誕樹。向下看即可再次掃描。" />
+  <meta name="theme-color" content="#0B0B0E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600&display=swap" />
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #0B0B0E;
+      --panel: rgba(19, 19, 23, 0.92);
+      --panel-2: #1D1D23;
+      --menu: #17171C;
+      --line: #25252C;
+      --line-2: #2C2C34;
+      --text: #EEEEF1;
+      --muted: #A2A2AD;
+      --dim: #8A8A95;
+      --accent: #D9383E;
+      --accent-text: #FF7A7E;
+      --gold: #F4C152;
+      --mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --sans: Geist, Inter, system-ui, -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    .app { position: relative; height: 100vh; height: 100dvh; min-height: 560px; overflow: hidden; }
+
+    .stage { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: var(--bg); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .stage:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -6px; }
+    .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+    /* Brand */
+    .brand { position: absolute; top: 22px; left: 26px; z-index: 2; display: flex; align-items: center; gap: 11px; color: var(--text); text-decoration: none; }
+    .brand-mark { filter: drop-shadow(0 0 10px rgba(244, 193, 82, 0.45)); }
+    .brand-word { display: flex; align-items: baseline; gap: 8px; font: 600 22px/1 var(--mono); letter-spacing: -0.03em; }
+    .brand-word b { font-weight: 600; }
+    .brand-word i { font-style: normal; font-weight: 400; color: var(--gold); }
+
+    .hint { position: absolute; left: 50%; top: 22px; transform: translateX(-50%); margin: 0; font-size: 12px; color: var(--muted);
+      background: rgba(20, 20, 24, 0.85); border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; white-space: nowrap; pointer-events: none;
+      transition: color .2s; }
+
+    /* Panel */
+    .panel { position: absolute; top: 50%; right: 24px; transform: translateY(-50%); width: 336px; max-width: calc(100% - 32px); z-index: 3;
+      background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+      -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+      padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+
+    .url-row { position: relative; display: flex; gap: 6px; }
+    .url-row input { flex: 1 1 auto; min-width: 0; min-height: 42px; padding: 10px 12px; font: 13px var(--sans); color: var(--text);
+      background: var(--bg); border: 1px solid var(--line-2); border-radius: 11px; }
+    .url-row input::placeholder { color: #6C6C77; }
+    .url-row input:focus { outline: none; border-color: var(--accent-text); }
+    .share-btn { flex: 0 0 42px; height: 42px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 11px;
+      background: var(--accent); color: #fff; cursor: pointer; transition: filter .15s, transform .15s; }
+    .share-btn:hover { filter: brightness(1.12); }
+    .share-btn:active { transform: scale(0.96); }
+    .share-btn:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+
+    .menu { position: absolute; top: 50px; right: 0; width: 248px; z-index: 5; padding: 6px; display: flex; flex-direction: column;
+      background: var(--menu); border: 1px solid #2E2E36; border-radius: 16px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55); }
+    .menu[hidden] { display: none; }
+    .menu button { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 10px 12px; border: 0; border-radius: 10px;
+      background: transparent; color: var(--text); font: 14px var(--sans); text-align: left; cursor: pointer; }
+    .menu button svg { color: var(--muted); flex: 0 0 auto; }
+    .menu button:hover, .menu button:focus-visible { background: #24242B; outline: none; }
+    .menu-sep { height: 1px; background: var(--line-2); margin: 4px 8px; }
+
+    .section-label { font: 500 11px var(--sans); letter-spacing: 0.07em; text-transform: uppercase; color: var(--dim); padding: 2px 4px 0; }
+
+    /* Tree chips */
+    .trees { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+    .chip { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 60px; padding: 8px 2px;
+      border: 1px solid transparent; border-radius: 12px; background: transparent; color: var(--muted); font: 500 12px var(--sans);
+      cursor: pointer; transition: background-color .15s, color .15s; }
+    .chip:hover { background: var(--panel-2); color: var(--text); }
+    .chip:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 1px; }
+    .chip[aria-pressed="true"] { color: var(--text); background: var(--panel-2); border-color: var(--line-2); }
+    .chip .dot { width: 14px; height: 14px; margin: 6px; border-radius: 999px; background: var(--c);
+      box-shadow: 0 0 0 3.5px color-mix(in srgb, var(--c) 40%, transparent), 0 0 0 7px color-mix(in srgb, var(--c) 16%, transparent);
+      opacity: .8; transition: box-shadow .3s ease, transform .3s ease, opacity .3s ease; }
+    .chip:hover .dot { opacity: 1; }
+    .chip[aria-pressed="true"] .dot { opacity: 1; transform: scale(1.12);
+      box-shadow: 0 0 0 4.5px color-mix(in srgb, var(--c) 55%, transparent), 0 0 0 9px color-mix(in srgb, var(--c) 24%, transparent), 0 0 22px 8px color-mix(in srgb, var(--c) 30%, transparent); }
+    .tree-name { display: none; }
+
+    /* Switches */
+    .toggles { display: flex; gap: 18px; border-top: 1px solid var(--line); padding: 10px 4px 0; }
+    .switch { position: relative; display: flex; align-items: center; gap: 8px; min-height: 28px; font-size: 13px; color: var(--muted); cursor: pointer; }
+    .switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .switch .track { position: relative; width: 30px; height: 18px; border-radius: 999px; background: #2E2E36; transition: background-color .15s; }
+    .switch .track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 999px; background: #fff; transition: transform .15s; }
+    .switch input:checked + .track { background: var(--accent); }
+    .switch input:checked + .track::after { transform: translateX(12px); }
+    .switch input:focus-visible + .track { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+
+    /* Credits */
+    .credits { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px 2px; font-size: 12px; color: var(--dim); }
+    .credits a { color: var(--text); text-decoration: none; }
+    .credits a:hover { text-decoration: underline; }
+    .credits .try { display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px; border-radius: 999px; background: var(--panel-2);
+      border: 1px solid var(--line-2); font-weight: 500; white-space: nowrap; }
+    .credits .try:hover { text-decoration: none; background: #27272E; }
+    .try-dot { width: 7px; height: 7px; border-radius: 2px; background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+
+    .toast { position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%); z-index: 6; padding: 8px 14px; border-radius: 999px;
+      background: var(--text); color: var(--bg); font: 500 12px var(--sans); animation: toast-in .2s ease-out; }
+    .toast[hidden] { display: none; }
+    @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 6px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+    @media (max-width: 720px) {
+      .app { display: flex; flex-direction: column; min-height: 0; }
+      .stage { position: relative; inset: auto; flex: 1 1 auto; min-height: 0; height: auto; }
+      .brand { top: 14px; left: 16px; gap: 8px; }
+      .brand svg { width: 20px; height: 20px; }
+      .brand-word { font-size: 17px; gap: 6px; }
+      .hint { top: 52px; font-size: 11px; padding: 5px 12px; }
+      .panel { position: relative; top: auto; right: auto; transform: none; width: auto; max-width: none; flex: 0 0 auto;
+        margin: 0; padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); gap: 12px;
+        background: transparent; border: 0; border-radius: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+      .url-row input, .share-btn { min-height: 40px; height: 40px; }
+      .url-row input { font-size: 16px; padding: 8px 12px; }
+      .share-btn { flex-basis: 40px; }
+      .menu { top: auto; bottom: 48px; }
+      .section-label { display: none; }
+      .toggles { justify-content: space-between; align-items: center; gap: 8px; padding: 0 2px; border-top: 0; margin-top: -4px; }
+      .switch { font-size: 12px; gap: 6px; min-height: 32px; }
+      .switch .track { width: 26px; height: 16px; }
+      .switch .track::after { width: 12px; height: 12px; }
+      .switch input:checked + .track::after { transform: translateX(10px); }
+      .toggles .switch:last-child { flex-direction: row-reverse; }
+      .trees { grid-template-columns: repeat(10, 1fr); gap: 0; }
+      .chip { min-height: 0; height: 44px; padding: 0; border: 0; border-radius: 999px; }
+      .chip:hover, .chip[aria-pressed="true"] { background: transparent; border: 0; }
+      .chip-label { display: none; }
+      .chip .dot { width: 13px; height: 13px; margin: 0; }
+      .tree-name { display: block; flex: 1; text-align: center; font: 500 12px var(--sans); letter-spacing: 0.04em; color: var(--muted); }
+      .credits { position: fixed; top: 12px; right: 16px; z-index: 3; padding: 0; font-size: 11px; }
+      .credits > span { display: none; }
+      .credits .try { padding: 5px 9px; }
+      .toast { bottom: auto; top: 56px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <button id="stage" class="stage" type="button" aria-label="選擇一棵樹，從你的 QR 碼長出來">
+      <canvas id="scene" aria-hidden="true"></canvas>
+    </button>
+
+    <a class="brand" href="./" aria-label="聖誕 QR 首頁">
+      <svg class="brand-mark" width="26" height="26" viewBox="0 0 11 11" aria-hidden="true">
+        <path fill="#F4C152" d="M5 0h1v11H5zM0 5h11v1H0zM2 2h1v1H2zM3 3h1v1H3zM8 2h1v1H8zM7 3h1v1H7zM2 8h1v1H2zM3 7h1v1H3zM8 8h1v1H8zM7 7h1v1H7zM4 1h3v1H4zM4 9h3v1H4zM1 4h1v3H1zM9 4h1v3H9z"/>
+      </svg>
+      <span class="brand-word"><b>聖誕</b><i>qr</i></span>
+    </a>
+
+    <p id="hint" class="hint" aria-live="polite">選擇一棵樹，從你的 QR 碼長出來</p>
+
+    <aside class="panel" aria-label="控制面板">
+      <div class="url-row">
+        <label for="url" class="sr-only">您的網址</label>
+        <input id="url" type="text" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" placeholder="貼上網址，例如 https://51j556-del.github.io/my.html" />
+        <button id="share" class="share-btn" type="button" aria-label="分享" aria-haspopup="menu" aria-expanded="false" aria-controls="menu">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+        </button>
+        <div id="menu" class="menu" role="menu" hidden>
+          <button type="button" role="menuitem" data-action="copy">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+            複製連結
+          </button>
+          <button type="button" role="menuitem" data-action="download">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
+            下載 QR 碼
+          </button>
+          <div class="menu-sep" role="separator"></div>
+          <button type="button" role="menuitem" data-action="x">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+            分享至 X
+          </button>
+          <button type="button" role="menuitem" data-action="facebook">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22 12a10 10 0 1 0-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.5h-1.2c-1.2 0-1.6.8-1.6 1.6V12h2.8l-.4 2.9h-2.3v7A10 10 0 0 0 22 12z"/></svg>
+            分享至 Facebook
+          </button>
+          <button type="button" role="menuitem" data-action="whatsapp">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 20.5l1.3-3.9A8.5 8.5 0 1 1 8 19.6z"/><path d="M9 9.5c.3 1.9 2.5 4.3 4.6 4.9l1.1-1.1 1.8.9c-.2 1-1 1.7-2 1.6-3-.3-6.3-3.6-6.5-6.5-.1-1 .6-1.8 1.6-2l.9 1.8z"/></svg>
+            分享至 WhatsApp
+          </button>
+        </div>
+      </div>
+
+      <div class="section-label">樹木風格</div>
+      <div id="trees" class="trees" role="group" aria-label="樹木樣式"></div>
+
+      <div class="toggles">
+        <label class="switch"><input id="snow" type="checkbox" checked /><span class="track"></span>雪花</label>
+        <span id="tree-name" class="tree-name">選擇樹木</span>
+        <label class="switch"><input id="baubles" type="checkbox" checked /><span class="track"></span>吊球</label>
+      </div>
+
+      <div class="credits">
+        <span>聖誕假期版</span>
+        <a class="try" href="https://51j556-del.github.io/my.html" target="_blank" rel="noopener"><span class="try-dot"></span><span class="try-label">去我的網站</span></a>
+      </div>
+    </aside>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  </main>
+
+  <script type="module">
+    // --- STYLES ---
+    const STYLES = {
+      classic: {
+        key: 'classic', label: '經典', sig: '#E5484D',
+        leaf: ['#1D6338', '#2E8C4C', '#5CBF66'], tip: '#D9F5CF', glyphs: 'ascii',
+        ornaments: ['#E5484D', '#FF6B57'], ornamentRate: 0.08,
+        lights: ['#FFD978'], lightRate: 0.05, garland: '#E9B949',
+        baubles: ['#E5484D', '#E9B949', '#D7DCE6', '#E5484D', '#3E7DE0'], baubleCount: 42, baubleGap: 2,
+        star: '#F5C344', starCore: '#FFF6C9', trunk: '#9A5B34', finder: '#E5484D', bloom: 0.85, hearts: true,
+      },
+      silver: {
+        key: 'silver', label: '銀白', sig: '#CDD0DA',
+        leaf: ['#85858F', '#C0C1CA', '#FFFFFF'], tip: '#FFFFFF', glyphs: 'dots',
+        ornaments: ['#FF2D4A', '#D11534'], ornamentRate: 0.08,
+        lights: ['#FFFFFF', '#FF7887'], lightRate: 0.08,
+        baubles: ['#FF2D4A', '#C9102E', '#FF5468'], baubleCount: 40, baubleGap: 2,
+        star: '#FFFFFF', starCore: '#FFFFFF', trunk: '#8A8A92', finder: '#E8273F', bloom: 1,
+      },
+      blush: {
+        key: 'blush', label: '柔粉', sig: '#F5A3C0',
+        leaf: ['#1E5A35', '#2F7A47', '#62A96C'], tip: '#E9F3DC', glyphs: 'ascii',
+        ornaments: ['#F5A3C0', '#FFFFFF'], ornamentRate: 0.08,
+        lights: ['#FFF0C9', '#FFE3A3'], lightRate: 0.17, garland: '#FF8FB5', lace: '#FFFFFF',
+        baubles: ['#FF5E9C', '#FFFFFF', '#E8437C', '#FFA3C6'], baubleCount: 76, baubleGap: 0.7,
+        star: '#FFFFFF', starCore: '#FFFFFF', trunk: '#7A5A45', finder: '#E86C98', bloom: 1,
+      },
+      snowy: {
+        key: 'snowy', label: '雪景', sig: '#A8C7FF',
+        leaf: ['#0F3727', '#1A5039', '#2B6F51'], tip: '#DCEAFF', glyphs: 'ascii',
+        ornaments: ['#A2D2FF', '#EEF3FA'], ornamentRate: 0.05,
+        lights: ['#FFFFFF', '#DCEAFF'], lightRate: 0.08, snow: { color: '#FFFFFF', amount: 0.95 },
+        baubles: ['#A2D2FF', '#EEF3FA', '#5F90D9', '#C9D6EE'], baubleCount: 40, baubleGap: 2,
+        star: '#E5F0FF', starCore: '#FFFFFF', trunk: '#5A4A40', finder: '#4F8FE0', bloom: 0.7,
+      },
+      midnight: {
+        key: 'midnight', label: '午夜', sig: '#3B5DCA',
+        leaf: ['#1F3567', '#3457A1', '#5B81D1'], tip: '#D3DDFF', glyphs: 'ascii',
+        ornaments: ['#4E7DFF', '#FF5D94', '#90B4FF'], ornamentRate: 0.08,
+        lights: ['#5D8CFF', '#FF5D94', '#A0C1FF'], lightRate: 0.18, garland: '#F2C14E',
+        snow: { color: '#BABDEB', amount: 0.45 },
+        baubles: ['#4E7DFF', '#FF5D94', '#C9D2F0', '#E8C77A'], baubleCount: 44, baubleGap: 2,
+        star: '#F59E2B', starCore: '#FFE6B8', trunk: '#4A4F6A', finder: '#3D6BFF', bloom: 0.9,
+      },
+      fairy: {
+        key: 'fairy', label: '童話', sig: '#F2C14E',
+        leaf: ['#151B16', '#27312B', '#5F6B5D'], tip: '#CAD0BF', glyphs: 'ascii',
+        ornaments: ['#FFD27A'], ornamentRate: 0.04,
+        lights: ['#FFD98A', '#FFC25A'], lightRate: 0.17, garland: '#FFD27A',
+        snow: { color: '#AEB5A4', amount: 0.2 },
+        baubles: ['#D8A84E', '#F4ECD8', '#B07A3A', '#FFE7A8'], baubleCount: 60, baubleGap: 1,
+        star: '#FFE3A0', starCore: '#FFF6DC', trunk: '#3A2E24', finder: '#D8A84E', bloom: 1,
+      },
+      neon: {
+        key: 'neon', label: '霓虹', sig: '#B6FF3B',
+        leaf: ['#1FA34A', '#37C55B', '#7DE07B'], tip: '#E6FFD8', glyphs: 'ascii',
+        ornaments: ['#FF4D4D', '#FFD23F', '#3FA7FF', '#FF7AE0', '#FF9A3C'], ornamentRate: 0.15,
+        lights: ['#FFFFFF', '#FFD23F'], lightRate: 0.07, garland: '#FFD23F',
+        baubles: ['#FF4D4D', '#FFD23F', '#3FA7FF', '#FF7AE0', '#FF9A3C'], baubleCount: 44, baubleGap: 2,
+        star: '#FFB23C', starCore: '#FFF0C2', trunk: '#E23B3B', finder: '#2D7FF0', bloom: 1, hearts: true,
+      },
+      lace: {
+        key: 'lace', label: '蕾絲', sig: '#3FCB74',
+        leaf: ['#1C7A3E', '#30A04F', '#5DC469'], tip: '#E4FADF', glyphs: 'ascii',
+        ornaments: ['#FF4A3D', '#F2C14E', '#3FA7E0', '#C46BE0'], ornamentRate: 0.07,
+        lights: ['#FFF3B0'], lightRate: 0.05, lace: '#FFFFFF',
+        baubles: ['#E0302C', '#E8B44A', '#3FA7E0', '#D0D6E2'], baubleCount: 44, baubleGap: 2,
+        star: '#F6C945', starCore: '#FFF6C9', trunk: '#8B5A3A', finder: '#C8302F', bloom: 0.55,
+      },
+      glitch: {
+        key: 'glitch', label: '故障', sig: '#1FA8FF',
+        leaf: ['#1546E8', '#19A8FF', '#80D8FF'], tip: '#D6F6FF', glyphs: 'blocks',
+        ornaments: ['#FF2E9A', '#FFD21A', '#2BFF88', '#19E3FF'], ornamentRate: 0.2,
+        lights: ['#FF2E9A'], lightRate: 0.05,
+        baubles: ['#FF2E9A', '#FFD21A', '#19E3FF', '#2BFF88'], baubleCount: 44, baubleGap: 2,
+        star: '#FFE36B', starCore: '#FFFFFF', trunk: '#5A3AC0', finder: '#E0207F', bloom: 0.4, glitch: true,
+      },
+      pink: {
+        key: 'pink', label: '粉紅', sig: '#FF4F8E',
+        leaf: ['#C2386A', '#E85F94', '#FF9CC0'], tip: '#FFD3E2', glyphs: 'ascii',
+        ornaments: ['#FFFFFF'], ornamentRate: 0.03,
+        lights: ['#FFF1CC'], lightRate: 0.1, garland: '#FF2F78', lace: '#FFFFFF',
+        baubles: ['#FFFFFF', '#A0104E', '#FFE3A0', '#7A0A3C'], baubleCount: 110, baubleGap: 1.3,
+        star: '#FFFFFF', starCore: '#FFFFFF', trunk: '#9A5A6E', finder: '#E8407A', bloom: 0.8,
+      },
+    };
+
+    const STYLE_ORDER = ['classic', 'silver', 'blush', 'snowy', 'midnight', 'fairy', 'neon', 'lace', 'glitch', 'pink'];
+
+    const PLAIN = {
+      key: 'plain', label: 'QR', sig: '#FFFFFF',
+      leaf: ['#E7E7EC', '#E7E7EC', '#E7E7EC'], tip: '#FFFFFF', glyphs: 'ascii',
+      ornaments: [], ornamentRate: 0, lights: [], lightRate: 0,
+      baubles: [], baubleCount: 0, baubleGap: 2,
+      star: '#FFFFFF', starCore: '#FFFFFF', trunk: '#E7E7EC', finder: '#F4C152', bloom: 0.2,
+    };
+
+    // --- QR ---
+    const qrCache = new Map();
+    function encodeQR(text) {
+      const hit = qrCache.get(text);
+      if (hit) return hit;
+      const qrGenerator = window.qrcode || (typeof qrcode !== 'undefined' ? qrcode : null);
+      if (!qrGenerator) throw new Error("QR Code generator library not loaded.");
+      const q = qrGenerator(0, 'M');
+      q.addData(unescape(encodeURIComponent(text || ' ')), 'Byte');
+      q.make();
+      const N = q.getModuleCount();
+      const dark = new Uint8Array(N * N);
+      for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) dark[r * N + c] = q.isDark(r, c) ? 1 : 0;
+      const out = { N, dark };
+      qrCache.set(text, out);
+      return out;
+    }
+    function toQRText(link) {
+      return /^[a-z][a-z0-9+.-]*:/i.test(link) ? link : 'https://' + link;
+    }
+
+    // --- ENGINE ---
+    const MONO = '"Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
+
+    const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+    const smooth = (a, b, v) => {
+      const t = clamp01((v - a) / (b - a));
+      return t * t * (3 - 2 * t);
+    };
+    const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+    function hash(a, b, s) {
+      let h = Math.imul(a | 0, 0x27d4eb2d) ^ Math.imul(b | 0, 0x165667b1) ^ Math.imul((s | 0) + 7, 0x9e3779b1);
+      h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
+      h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    }
+
+    function rng(seed) {
+      let a = seed >>> 0;
+      return () => {
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function strSeed(s) {
+      let h = 2166136261;
+      for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+      return h >>> 0;
+    }
+
+    const rgb = (hex) => {
+      const n = parseInt(hex.slice(1), 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    };
+    const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+    const css = (c, k = 1) => {
+      const q = (v) => Math.min(255, Math.round((v * k) / 3) * 3);
+      return `rgb(${q(c[0])},${q(c[1])},${q(c[2])})`;
+    };
+    const luma = (c) => (c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11) / 255;
+    function lift(c, min = 0.58) {
+      const L = luma(c);
+      const k = L < min ? min / Math.max(L, 0.04) : 1;
+      return mix([c[0] * k, c[1] * k, c[2] * k], [255, 255, 255], 0.06);
+    }
+
+    const Kind = {
+      Needle: 0, Tip: 1, Ornament: 2, Light: 3, Garland: 4, Snow: 5, Lace: 6, Trunk: 7, Heart: 8, Bauble: 9, BaubleCap: 10, GroundDark: 11, GroundLight: 12
+    };
+
+    function makeGeo(N) {
+      const Q = 4, S = N + 2 * Q;
+      return { N, Q, S, C: S / 2, R0: N * 0.5, H: Math.round(N * 1.1), T: 5 };
+    }
+
+    function radiusAt(g, y) {
+      const u = clamp01(y / g.H);
+      let tier = ((1 - u) * g.T) % 1;
+      if (u <= 0) tier = 0.999;
+      const env = g.R0 * (1 - u) + 1.3;
+      return { R: env * (0.7 + 0.3 * tier), tier };
+    }
+
+    const cloudCache = new Map();
+
+    function getCloud(text, style) {
+      const ck = style.key + '\u0000' + text;
+      const hit = cloudCache.get(ck);
+      if (hit) return hit;
+      if (cloudCache.size > 24) cloudCache.clear();
+
+      const qr = encodeQR(text);
+      const g = makeGeo(qr.N);
+      const isTree = style.key !== 'plain';
+      const R = rng(strSeed(ck));
+      const pal = [];
+      const palIdx = new Map();
+      const P = (hex) => {
+        let i = palIdx.get(hex);
+        if (i === undefined) { i = pal.length; palIdx.set(hex, i); pal.push(rgb(hex)); }
+        return i;
+      };
+      style.leaf.forEach(P);
+
+      const X = [], Y = [], Z = [];
+      const NX = [], NY = [], NZ = [];
+      const K = [], C = [], RN = [], GR = [];
+      const push = (x, y, z, nx, ny, nz, k, c, gr) => {
+        X.push(x); Y.push(y); Z.push(z); NX.push(nx); NY.push(ny); NZ.push(nz); K.push(k); C.push(c); RN.push(R()); GR.push(gr);
+      };
+
+      const dl = [];
+      for (let r = 0; r < g.N; r++) for (let c = 0; c < g.N; c++) {
+        if (!qr.dark[r * g.N + c]) continue;
+        if (Math.hypot(c + g.Q + 0.5 - g.C, r + g.Q + 0.5 - g.C) < g.R0 + 1.6) dl.push([c + g.Q, r + g.Q]);
+      }
+
+      if (isTree && dl.length) {
+        const want = Math.min(68000, 1800 * g.N);
+        let tries = 0;
+        while (X.length < want && tries < want * 40) {
+          tries++;
+          const m = dl[Math.floor(R() * dl.length)];
+          const x = m[0] + 0.05 + R() * 0.9, z = m[1] + 0.05 + R() * 0.9, y = R() * g.H;
+          const dx = x - g.C, dz = z - g.C, r = Math.hypot(dx, dz) || 0.001;
+          const pr = radiusAt(g, y);
+          if (r > pr.R || r < pr.R - 5) continue;
+          const outer = r > pr.R - 1.3, h = R();
+          let kind = Kind.Needle, col = 0;
+          const spiral = (((Math.atan2(dz, dx) / (Math.PI * 2) + (y / g.H) * 3.2) % 1) + 1) % 1;
+          if (style.lace && outer && pr.tier > 0.86) { kind = Kind.Lace; col = P(style.lace); }
+          else if (style.snow && outer && pr.tier < 0.3 && h < style.snow.amount) { kind = Kind.Snow; col = P(style.snow.color); }
+          else if (style.garland && outer && spiral < 0.05) { kind = Kind.Garland; col = P(style.garland); }
+          else if (style.hearts && outer && h < 0.003) { kind = Kind.Heart; col = P('#FF7AB8'); }
+          else if (outer && h > 0.82) { kind = Kind.Tip; col = P(style.tip); }
+          else if (outer && h < style.ornamentRate * 0.5) { kind = Kind.Ornament; col = P(style.ornaments[Math.floor(R() * style.ornaments.length)]); }
+          else if (outer && h < style.ornamentRate * 0.5 + style.lightRate) { kind = Kind.Light; col = P(style.lights[Math.floor(R() * style.lights.length)]); }
+          push(x, y, z, dx / r, 0.35, dz / r, kind, col, (y / g.H) * 0.8 + R() * 0.15);
+        }
+
+        const placed = [];
+        const cap = P('#D9B45A');
+        for (let att = 0; placed.length < style.baubleCount && att < 9000; att++) {
+          const by = g.H * (0.06 + R() * 0.8), bp = radiusAt(g, by);
+          if (bp.tier < 0.4 && R() < 0.8) continue;
+          const br = (1 + R() * 0.3) * (1 - (by / g.H) * 0.35);
+          const ba = R() * Math.PI * 2, bR = bp.R - br * 0.15;
+          const bx = g.C + Math.cos(ba) * bR, bz = g.C + Math.sin(ba) * bR;
+          let ok = true;
+          for (const q of placed) if (Math.hypot(q[0] - bx, q[1] - by, q[2] - bz) < q[3] + br + style.baubleGap) { ok = false; break; }
+          if (!ok) continue;
+          placed.push([bx, by, bz, br, P(style.baubles[placed.length % style.baubles.length])]);
+        }
+        for (const b of placed) {
+          const cnt = Math.round(320 * b[3] * b[3]);
+          for (let i = 0; i < cnt; i++) {
+            const ny = R() * 2 - 1, th = R() * Math.PI * 2, s = Math.sqrt(1 - ny * ny);
+            const nx = s * Math.cos(th), nz = s * Math.sin(th);
+            const isCap = ny > 0.88;
+            push(b[0] + nx * b[3], b[1] + ny * b[3] * 0.95, b[2] + nz * b[3], nx, ny, nz,
+              isCap ? Kind.BaubleCap : Kind.Bauble, isCap ? cap : b[4], (b[1] / g.H) * 0.8 + 0.05);
+          }
+        }
+
+        const trunk = P(style.trunk);
+        const core = dl.filter((m) => Math.hypot(m[0] + 0.5 - g.C, m[1] + 0.5 - g.C) < 2.4);
+        for (let i = 0; core.length && i < 1500; i++) {
+          const m = core[Math.floor(R() * core.length)];
+          const x = m[0] + R(), z = m[1] + R(), r = Math.hypot(x - g.C, z - g.C) || 1;
+          if (r > 1.8) continue;
+          push(x, R() * g.H * 0.16, z, (x - g.C) / r, 0, (z - g.C) / r, Kind.Trunk, trunk, R() * 0.08);
+        }
+      }
+      const nTree = X.length;
+
+      for (let gz = 0; gz < g.S; gz++) for (let gx = 0; gx < g.S; gx++) {
+        const mx = gx - g.Q, mz = gz - g.Q;
+        const d = mx >= 0 && mz >= 0 && mx < g.N && mz < g.N && qr.dark[mz * g.N + mx] === 1;
+        for (let s = 0; s < 4; s++) {
+          push(gx + 0.25 + (s & 1) * 0.5, 0, gz + 0.25 + (s >> 1) * 0.5, 0, 1, 0, d ? Kind.GroundDark : Kind.GroundLight, 0, 0);
+        }
+      }
+
+      const cloud = {
+        style, qr, g, tree: isTree, n: X.length, nTree,
+        X: new Float32Array(X), Y: new Float32Array(Y), Z: new Float32Array(Z),
+        NX: new Float32Array(NX), NY: new Float32Array(NY), NZ: new Float32Array(NZ),
+        K: new Uint8Array(K), C: new Uint8Array(C), RN: new Float32Array(RN), GR: new Float32Array(GR), pal,
+      };
+      cloudCache.set(ck, cloud);
+      return cloud;
+    }
+
+    const RAMP_ASCII = '.:-=+*#%@';
+    const RAMP_DOTS = '\u00B7\u00B7\u2219\u2022\u2022\u25CF\u25CF';
+    const RAMP_BLOCKS = '.:\u2591\u2591\u2592\u2593\u2588';
+    const GLITCH_POOL = '!<>/\\[]{}=+*^?#%@&$';
+    const STAR_RAMP = '@@@%%##**+';
+
+    let zbuf = new Float32Array(0);
+    let pbuf = new Int32Array(0);
+    const flakes = Array.from({ length: 260 }, (_, i) => ({
+      x: hash(i, 1, 41), y: hash(i, 2, 41), sp: 0.025 + 0.05 * hash(i, 3, 41), ph: hash(i, 4, 41) * 6.283,
+    }));
+
+    let glowA = null;
+    let glowB = null;
+
+    function draw(ctx, W, H, cloud, o) {
+      const { style, g } = cloud;
+      const dpr = o.dpr, fs = o.fs, cw = fs * 0.6, ch = fs * 1.12;
+      const cols = Math.floor(W / cw), rows = Math.floor(H / ch), nc = cols * rows;
+      if (zbuf.length < nc) { zbuf = new Float32Array(nc); pbuf = new Int32Array(nc); }
+      zbuf.fill(-1e9, 0, nc);
+      pbuf.fill(-1, 0, nc);
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = o.background ?? '#0B0B0E';
+      ctx.fillRect(0, 0, W, H);
+
+      const cam = clamp01(o.cam);
+      const baseAl = ((90 - 78 * cam) * Math.PI) / 180;
+      const al = baseAl + (o.pitchOffset || 0) * cam;
+      const sa = Math.sin(al), ca = Math.cos(al);
+      const cy = Math.cos(o.yaw), sy = Math.sin(o.yaw);
+
+      const S = g.S;
+      const zoomQ = Math.min(o.areaW * o.fill, H * o.fill) / S;
+      const al1 = (12 * Math.PI) / 180, sa1 = Math.sin(al1), ca1 = Math.cos(al1);
+      const topY = (g.H + 5.5) * ca1, botY = (S / 2) * sa1;
+      const zoomT = Math.min((o.areaW * o.fill * 0.95) / (2 * g.R0 + 4), (H * o.fill) / (topY + botY));
+      const oyT = H / 2 + ((topY - botY) / 2) * zoomT + (o.treeDrop ?? 0);
+      const m = easeInOut(cam);
+      const zoom = zoomQ + (zoomT - zoomQ) * m;
+      const ox = o.cx, oy = H / 2 + (oyT - H / 2) * m;
+      const persp = 0.012 * cam;
+
+      const project = (X, Y, Z) => {
+        const xr = X * cy - Z * sy, zr = X * sy + Z * cy, pf = 1 / (1 - zr * persp);
+        return [ox + xr * zoom * pf, oy + (zr * sa - Y * ca) * zoom * pf, zr * ca + Y * sa];
+      };
+
+      const treeA = cloud.tree ? smooth(0.06, 0.42, cam) : 0;
+      const groundA = smooth(0.3, 0.8, cam);
+      const grow = clamp01(o.grow);
+      const t = o.time;
+
+      if (treeA > 0.01 || groundA > 0.01) {
+        const swayAmp = 0.35 * cam;
+        for (let k = 0; k < cloud.n; k++) {
+          const kind = cloud.K[k];
+          const ground = kind >= Kind.GroundDark;
+          if (ground ? groundA <= 0.01 : treeA <= 0.01) continue;
+          if (!ground) {
+            if (grow < cloud.GR[k]) continue;
+            if (!o.baubles && (kind === Kind.Bauble || kind === Kind.BaubleCap)) continue;
+          }
+          const Y = cloud.Y[k];
+          let X = cloud.X[k] - g.C;
+          const Z = cloud.Z[k] - g.C;
+          if (!ground && swayAmp > 0) {
+            const hh = Y / g.H;
+            X += Math.sin(t * 1.1 + Y * 0.08) * swayAmp * hh * hh;
+          }
+          const xr = X * cy - Z * sy, zr = X * sy + Z * cy, pf = 1 / (1 - zr * persp);
+          const sx = ox + xr * zoom * pf, syy = oy + (zr * sa - Y * ca) * zoom * pf;
+          const c = Math.floor(sx / cw), r = Math.floor(syy / ch);
+          if (c < 0 || r < 0 || c >= cols || r >= rows) continue;
+          const cell = r * cols + c, dep = zr * ca + Y * sa;
+          if (dep > zbuf[cell]) { zbuf[cell] = dep; pbuf[cell] = k; }
+        }
+      }
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = `${fs}px ${MONO}`;
+
+      if (o.sky) {
+        ctx.fillStyle = '#FFFFFF';
+        const skyA = 0.25 + 0.75 * cam;
+        for (let r = 0; r < rows; r += 1) for (let c = 0; c < cols; c += 1) {
+          const n = hash(c, r, 97);
+          if (n > 0.05) continue;
+          ctx.globalAlpha = (0.04 + 0.08 * hash(c, r, 98)) * skyA;
+          ctx.fillText(n < 0.012 ? ':' : '.', c * cw + cw / 2, r * ch + ch / 2);
+        }
+        for (let i = 0; i < 120; i++) {
+          const tw = 0.5 + 0.5 * Math.sin(t * (0.7 + hash(i, 3, 91)) + i);
+          ctx.globalAlpha = (0.06 + 0.34 * tw) * cam;
+          const h = hash(i, 4, 91);
+          ctx.fillText(h < 0.15 ? '+' : h < 0.3 ? '*' : '.', hash(i, 1, 91) * W, hash(i, 2, 91) * H * 0.85);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      const starA = cloud.tree ? smooth(0.35, 0.7, cam) * smooth(0.7, 1, grow) : 0;
+      const starCells = [];
+      if (starA > 0.02) {
+        const [scx, scy] = project(0, g.H + 2.4, 0);
+        const Ro = Math.max(3.4 * zoom, cw * 3), Ri = Ro * 0.46;
+        const core = rgb(style.starCore), edge = rgb(style.star), pulse = 0.88 + 0.12 * Math.sin(t * 2.2);
+        const spin = Math.sin(t * 0.6) * 0.12;
+        const c0 = Math.floor((scx - Ro) / cw), c1 = Math.ceil((scx + Ro) / cw);
+        const r0 = Math.floor((scy - Ro) / ch), r1 = Math.ceil((scy + Ro) / ch);
+        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+          if (c < 0 || r < 0 || c >= cols || r >= rows) continue;
+          const px = c * cw + cw / 2, py = r * ch + ch / 2, dx = px - scx, dy = py - scy, rr = Math.hypot(dx, dy);
+          const th = Math.atan2(dx, -dy) + spin;
+          const f = (((th / ((Math.PI * 2) / 5)) % 1) + 1) % 1, tip = 1 - Math.min(f, 1 - f) * 2;
+          if (rr > Ri + (Ro - Ri) * Math.pow(tip, 1.8)) continue;
+          const d = rr / Ro;
+          starCells.push([STAR_RAMP.charAt(Math.min(STAR_RAMP.length - 1, Math.floor(d * STAR_RAMP.length))),
+            css(mix(core, edge, clamp01(d * 1.4)), pulse * (1.1 - d * 0.2)), px, py]);
+          if (starA > 0.5) pbuf[r * cols + c] = -1;
+        }
+      }
+
+      const groups = new Map();
+      const glyphs = [];
+      const emit = (col, chr, x, y) => {
+        let arr = groups.get(col);
+        if (!arr) { arr = []; groups.set(col, arr); }
+        arr.push(glyphs.length, x, y);
+        glyphs.push(chr);
+      };
+      const ramp = style.glyphs === 'dots' ? RAMP_DOTS : style.glyphs === 'blocks' ? RAMP_BLOCKS : RAMP_ASCII;
+      const white = [255, 255, 255];
+      const fr = Math.floor(t * 9);
+
+      for (let cell = 0; cell < nc; cell++) {
+        const p = pbuf[cell];
+        if (p < 0) continue;
+        const kind = cloud.K[p], rn = cloud.RN[p];
+        const x = (cell % cols) * cw + cw / 2, y = Math.floor(cell / cols) * ch + ch / 2;
+
+        if (kind === Kind.GroundDark) { emit(css(white, 0.5 * groundA), ':', x, y); continue; }
+        if (kind === Kind.GroundLight) { if (rn < 0.55) emit(css(white, 0.2 * groundA), '.', x, y); continue; }
+
+        const base = cloud.pal[cloud.C[p]];
+        const nx = cloud.NX[p], ny = cloud.NY[p], nz = cloud.NZ[p];
+        const nxr = nx * cy - nz * sy, nzr = nx * sy + nz * cy;
+        const facing = nzr * ca + ny * sa, up = ny * ca - nzr * sa;
+        const A = treeA;
+
+        if (kind === Kind.Bauble || kind === Kind.BaubleCap) {
+          if (kind === Kind.BaubleCap) { emit(css(mix(base, white, 0.2), A), '=', x, y); continue; }
+          const diff = Math.max(0, -0.42 * nxr + 0.5 * up + 0.76 * facing);
+          const spec = Math.pow(Math.max(0, -0.3 * nxr + 0.42 * up + 0.86 * facing), 30);
+          const rim = Math.pow(1 - Math.max(0, facing), 2.2);
+          let chr, col;
+          if (spec > 0.45) { chr = '@'; col = css(white, A); }
+          else if (spec > 0.1) { chr = '*'; col = css(mix(base, white, 0.6), 1.1 * A); }
+          else if (rim > 0.65 && nxr < 0.1) { chr = '+'; col = css(mix(base, white, 0.45), 1.1 * A); }
+          else {
+            chr = diff > 0.62 ? '@' : diff > 0.44 ? '%' : diff > 0.28 ? 'O' : diff > 0.14 ? 'o' : '.';
+            col = css(base, (0.3 + 1.15 * diff) * A);
+          }
+          emit(col, chr, x, y);
+          continue;
+        }
+
+        const depthFog = 0.74 + 0.26 * clamp01(zbuf[cell] / (g.R0 + 2) * 0.5 + 0.5);
+        const lum = clamp01((0.46 + 0.32 * Math.max(0, facing) - 0.16 * nxr + (rn - 0.5) * 0.5) * depthFog);
+        let chr, col;
+        switch (kind) {
+          case Kind.Needle: {
+            const shade = lum < 0.38 ? 0 : lum < 0.64 ? 1 : 2;
+            chr = ramp.charAt(Math.min(ramp.length - 1, Math.floor(lum * ramp.length)));
+            if (style.glitch && rn > 0.975 && (fr + Math.floor(rn * 1000)) % 6 === 0) {
+              chr = GLITCH_POOL.charAt(Math.floor(hash(cell, fr, 5) * GLITCH_POOL.length));
+            }
+            col = css(cloud.pal[shade], (0.75 + 0.5 * lum) * A);
+            break;
+          }
+          case Kind.Tip: chr = rn < 0.6 ? '@' : '%'; col = css(base, (0.72 + 0.3 * lum) * A); break;
+          case Kind.Ornament: chr = style.glyphs === 'dots' ? '\u25CF' : 'oO@0'.charAt(Math.floor(rn * 4)); col = css(base, (0.8 + 0.4 * lum) * A); break;
+          case Kind.Light: {
+            const tw = Math.sin(t * 1.7 + rn * 60);
+            chr = tw > 0.3 ? '*' : tw > -0.3 ? '+' : '\u00B7';
+            col = css(mix(base, white, tw > 0.3 ? 0.35 : 0), (0.6 + 0.5 * (tw * 0.5 + 0.5)) * A);
+            break;
+          }
+          case Kind.Garland: chr = rn < 0.5 ? '~' : '='; col = css(base, (0.65 + 0.55 * lum) * A); break;
+          case Kind.Snow: chr = rn < 0.45 ? '@' : rn < 0.8 ? '%' : '*'; col = css(base, (0.75 + 0.4 * lum) * A); break;
+          case Kind.Lace: chr = rn < 0.45 ? '%' : rn < 0.8 ? '~' : '*'; col = css(base, (0.8 + 0.4 * lum) * A); break;
+          case Kind.Heart: chr = '\u2665'; col = css(base, A); break;
+          default: chr = rn < 0.5 ? '#' : '|'; col = css(base, (0.6 + 0.5 * lum) * A);
+        }
+        emit(col, chr, x, y);
+      }
+
+      for (const [col, arr] of groups) {
+        ctx.fillStyle = col;
+        for (let j = 0; j < arr.length; j += 3) ctx.fillText(glyphs[arr[j]], arr[j + 1], arr[j + 2]);
+      }
+
+      if (starCells.length) {
+        ctx.globalAlpha = starA;
+        ctx.font = `600 ${fs}px ${MONO}`;
+        for (const s of starCells) { ctx.fillStyle = s[1]; ctx.fillText(s[0], s[2], s[3]); }
+        ctx.globalAlpha = 1;
+        ctx.font = `${fs}px ${MONO}`;
+      }
+
+      const sqA = (1 - smooth(0.04, 0.5, cam)) * clamp01(o.build);
+      if (sqA > 0.005) {
+        const N = g.N;
+        const palette = cloud.tree
+          ? [style.leaf[0], style.leaf[1], style.leaf[2], style.leaf[1], ...style.baubles].map((h) => css(lift(rgb(h)), 1))
+          : ['rgb(237,237,242)'];
+        const finder = css(lift(rgb(style.finder), cloud.tree ? 0.5 : 0.6), 1);
+        const quad = (x0, z0, x1, z1) => {
+          const a = project(x0, 0, z0), b = project(x1, 0, z0), c = project(x1, 0, z1), d = project(x0, 0, z1);
+          ctx.beginPath();
+          ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]);
+          ctx.closePath();
+          ctx.fill();
+        };
+        for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+          if (!cloud.qr.dark[r * N + c]) continue;
+          const isFinder = (c < 7 && r < 7) || (c >= N - 7 && r < 7) || (c < 7 && r >= N - 7);
+          const dist = Math.hypot(c + 0.5 - N / 2, r + 0.5 - N / 2) / (N * 0.71);
+          const delay = isFinder ? 0.42 : Math.min(0.6, dist * 0.6 + hash(c, r, 87) * 0.04);
+          const e = easeInOut(clamp01((sqA * 1.02 - delay) / 0.36));
+          if (e <= 0.01) continue;
+          const wx = c + g.Q + 0.5 - g.C, wz = r + g.Q + 0.5 - g.C, hz = 0.5 * (0.35 + 0.65 * e) + 0.015;
+          const pick = hash(c, r, 83) < 0.78 ? Math.floor(hash(c, r, 84) * Math.min(4, palette.length)) : Math.floor(hash(c, r, 85) * palette.length);
+          ctx.globalAlpha = e;
+          ctx.fillStyle = isFinder ? finder : palette[pick];
+          quad(wx - hz, wz - hz, wx + hz, wz + hz);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      if (o.snow && cloud.tree && cam > 0.05) {
+        ctx.fillStyle = '#FFFFFF';
+        const count = style.snow ? 240 : 110;
+        for (let i = 0; i < count; i++) {
+          const f = flakes[i];
+          const fy = (((f.y + t * f.sp) % 1.1) - 0.05) * H, fx = f.x * W + Math.sin(t * 1.3 + f.ph) * 12;
+          ctx.globalAlpha = smooth(0.2, 0.9, cam) * (0.25 + 0.55 * (f.sp / 0.075));
+          ctx.fillText(i % 4 ? '.' : '*', fx, fy);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      const bl = style.bloom * o.bloom * smooth(0.2, 0.8, cam);
+      if (bl > 0.01) {
+        const cvs = ctx.canvas;
+        const w1 = Math.max(1, Math.round(cvs.width / 4)), h1 = Math.max(1, Math.round(cvs.height / 4));
+        const w2 = Math.max(1, Math.round(w1 / 2)), h2 = Math.max(1, Math.round(h1 / 2));
+        glowA ??= document.createElement('canvas');
+        glowB ??= document.createElement('canvas');
+        if (glowA.width !== w1 || glowA.height !== h1) { glowA.width = w1; glowA.height = h1; }
+        if (glowB.width !== w2 || glowB.height !== h2) { glowB.width = w2; glowB.height = h2; }
+        const a = glowA.getContext('2d'), b = glowB.getContext('2d');
+        a.imageSmoothingEnabled = true; b.imageSmoothingEnabled = true;
+        a.clearRect(0, 0, w1, h1); a.drawImage(cvs, 0, 0, w1, h1);
+        b.clearRect(0, 0, w2, h2); b.drawImage(glowA, 0, 0, w2, h2);
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.imageSmoothingEnabled = true;
+        ctx.globalAlpha = Math.min(0.75, bl * 0.55);
+        ctx.drawImage(glowB, 0, 0, cvs.width, cvs.height);
+        ctx.globalAlpha = Math.min(0.5, bl * 0.35);
+        ctx.drawImage(glowA, 0, 0, cvs.width, cvs.height);
+        ctx.restore();
+      }
+    }
+
+    // --- MAIN ---
+    const DEFAULT_LINK = 'https://51j556-del.github.io/my.html';
+    const TILT = 1.0;
+    const BUILD = 1.5;
+    const GROW = 2.0;
+    const SPIN = 0.32;
+
+    const canvas = document.getElementById('scene');
+    const stage = document.getElementById('stage');
+    const hint = document.getElementById('hint');
+    const urlInput = document.getElementById('url');
+    const shareBtn = document.getElementById('share');
+    const menu = document.getElementById('menu');
+    const toast = document.getElementById('toast');
+    const snowBox = document.getElementById('snow');
+    const baublesBox = document.getElementById('baubles');
+    const treesBox = document.getElementById('trees');
+    const treeName = document.getElementById('tree-name');
+
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+
+    const params = new URLSearchParams(location.search);
+    const initialTree = params.get('tree');
+    const state = {
+      link: params.get('link')?.trim() || DEFAULT_LINK,
+      tree: initialTree && STYLES[initialTree] ? initialTree : null,
+      view: 'tree',
+      snow: true,
+      baubles: true,
+    };
+    const anim = {
+      p: 0,
+      yaw: 0,
+      pitchOffset: 0,
+      build: reduceMotion ? 1 : 0,
+      grow: state.tree ? (reduceMotion ? 1 : 0) : 0,
+    };
+
+    // --- 3D 旋轉互動狀態與監聽 ---
+    let isDragging = false;
+    let startX = 0;
+    let startY = 0;
+    let hasMoved = false;
+
+    stage.addEventListener('mousedown', (e) => {
+      isDragging = true;
+      startX = e.clientX;
+      startY = e.clientY;
+      hasMoved = false;
+      closeMenu();
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) hasMoved = true;
+      anim.yaw += dx * 0.008;
+      anim.pitchOffset -= dy * 0.008;
+      // 限制上下旋轉的角度，避免把樹整個翻過來
+      anim.pitchOffset = Math.max(-0.2, Math.min(anim.pitchOffset, 1.35));
+      startX = e.clientX;
+      startY = e.clientY;
+    });
+
+    window.addEventListener('mouseup', () => {
+      isDragging = false;
+    });
+
+    stage.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        isDragging = true;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        hasMoved = false;
+        closeMenu();
+      }
+    }, { passive: true });
+
+    window.addEventListener('touchmove', (e) => {
+      if (!isDragging || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - startX;
+      const dy = e.touches[0].clientY - startY;
+      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) hasMoved = true;
+      anim.yaw += dx * 0.008;
+      anim.pitchOffset -= dy * 0.008;
+      anim.pitchOffset = Math.max(-0.2, Math.min(anim.pitchOffset, 1.35));
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+    }, { passive: true });
+
+    urlInput.value = state.link === DEFAULT_LINK ? '' : state.link;
+
+    const currentStyle = () => (state.tree ? STYLES[state.tree] : PLAIN);
+
+    for (const key of STYLE_ORDER) {
+      const s = STYLES[key];
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip';
+      b.dataset.tree = key;
+      b.title = s.label;
+      b.setAttribute('aria-label', s.label);
+      const dot = document.createElement('span');
+      dot.className = 'dot';
+      dot.style.setProperty('--c', s.sig);
+      const label = document.createElement('span');
+      label.className = 'chip-label';
+      label.textContent = s.label;
+      b.append(dot, label);
+      b.addEventListener('click', () => pickTree(key));
+      treesBox.appendChild(b);
+    }
+
+    function syncUI() {
+      treeName.textContent = state.tree ? STYLES[state.tree].label : '選擇樹木';
+      treesBox.querySelectorAll('.chip').forEach((c) => {
+        c.setAttribute('aria-pressed', c.dataset.tree === state.tree ? 'true' : 'false');
+      });
+      const text = !state.tree
+        ? '選擇一棵樹，從你的 QR 碼長出聖誕樹'
+        : state.view === 'qr'
+          ? '點擊以讓聖誕樹長回來'
+          : '點擊聖誕樹以查看 QR 碼';
+      hint.textContent = text;
+      stage.setAttribute('aria-label', text);
+    }
+
+    function writeURL() {
+      const p = new URLSearchParams();
+      if (state.link !== DEFAULT_LINK) p.set('link', state.link);
+      if (state.tree) p.set('tree', state.tree);
+      const q = p.toString();
+      try {
+        history.replaceState(null, '', location.pathname + (q ? '?' + q : ''));
+      } catch {}
+    }
+
+    function pickTree(key) {
+      const first = !state.tree;
+      if (first) state.view = 'tree';
+      if (key !== state.tree) anim.grow = reduceMotion ? 1 : first ? 0 : 0.2;
+      state.tree = key;
+      writeURL();
+      syncUI();
+    }
+
+    stage.addEventListener('click', () => {
+      if (hasMoved) return; // 如果剛剛有進行拖曳旋轉，則不觸發點擊切換視角
+      closeMenu();
+      if (!state.tree) {
+        hint.animate?.([{ color: '#FFFFFF' }, { color: '' }], { duration: 700 });
+        return;
+      }
+      state.view = state.view === 'qr' ? 'tree' : 'qr';
+      syncUI();
+    });
+
+    let debounce = 0;
+    urlInput.addEventListener('input', () => {
+      clearTimeout(debounce);
+      debounce = window.setTimeout(() => {
+        const clean = urlInput.value.trim() || DEFAULT_LINK;
+        if (clean === state.link) return;
+        state.link = clean;
+        anim.build = reduceMotion ? 1 : 0;
+        writeURL();
+        syncUI();
+      }, 450);
+    });
+    urlInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') urlInput.blur();
+    });
+
+    snowBox.addEventListener('change', () => { state.snow = snowBox.checked; });
+    baublesBox.addEventListener('change', () => { state.baubles = baublesBox.checked; });
+
+    function openMenu() {
+      menu.hidden = false;
+      shareBtn.setAttribute('aria-expanded', 'true');
+      menu.querySelector('button')?.focus();
+    }
+    function closeMenu() {
+      menu.hidden = true;
+      shareBtn.setAttribute('aria-expanded', 'false');
+    }
+    shareBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (menu.hidden) openMenu();
+      else closeMenu();
+    });
+    document.addEventListener('click', (e) => {
+      if (!menu.hidden && !menu.contains(e.target) && e.target !== shareBtn) closeMenu();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !menu.hidden) { closeMenu(); shareBtn.focus(); }
+    });
+
+    const shareURL = () => { writeURL(); return location.href; };
+    const shareText = () => '我的網址長成了一棵聖誕樹。向下看即可直接掃描！';
+
+    let toastTimer = 0;
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => { toast.hidden = true; }, 1800);
+    }
+
+    function downloadQR() {
+      const size = 1200;
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext('2d');
+      if (!ctx) { showToast('下載失敗'); return; }
+      draw(ctx, size, size, getCloud(toQRText(state.link), currentStyle()), {
+        cam: 0, yaw: 0, time: 0, build: 1, grow: 1, fs: 14, dpr: 1, fill: 1, cx: size / 2, areaW: size,
+        snow: false, baubles: state.baubles, bloom: 0, sky: false,
+      });
+      c.toBlob((blob) => {
+        if (!blob) { showToast('下載失敗'); return; }
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `xmas-qr${state.tree ? '-' + state.tree : ''}.png`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        showToast('QR 碼已下載');
+      }, 'image/png');
+    }
+
+    menu.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const url = encodeURIComponent(shareURL()), text = encodeURIComponent(shareText());
+      switch (btn.dataset.action) {
+        case 'copy':
+          (navigator.clipboard ? navigator.clipboard.writeText(shareURL()) : Promise.reject(new Error('no clipboard')))
+            .then(() => showToast('已複製連結'), () => showToast('複製失敗，請手動複製網址列'));
+          break;
+        case 'download':
+          downloadQR();
+          break;
+        case 'x':
+          window.open(`https://twitter.com/intent/tweet?url=${url}&text=${text}`, '_blank', 'noopener');
+          showToast('正在開啟 X');
+          break;
+        case 'facebook':
+          window.open(`https://www.facebook.com/sharer/sharer.php?u=${url}`, '_blank', 'noopener');
+          showToast('正在開啟 Facebook');
+          break;
+        case 'whatsapp':
+          window.open(`https://wa.me/?text=${text}%20${url}`, '_blank', 'noopener');
+          showToast('正在開啟 WhatsApp');
+          break;
+      }
+      closeMenu();
+    });
+
+    function fit() {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      if (!w || !h) return null;
+      const W = Math.round(w * dpr), H = Math.round(h * dpr);
+      if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+      const ctx = canvas.getContext('2d');
+      return ctx ? { ctx, w, h, dpr } : null;
+    }
+
+    const TAU = Math.PI * 2;
+    const t0 = performance.now();
+    let last = 0;
+
+    function frame(now) {
+      requestAnimationFrame(frame);
+      const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
+      last = now;
+
+      const toTree = !!state.tree && state.view === 'tree';
+      const target = toTree ? 1 : 0;
+      if (reduceMotion) anim.p = target;
+      else anim.p += Math.max(-dt / TILT, Math.min(dt / TILT, target - anim.p));
+
+      if (reduceMotion) anim.yaw = toTree ? 0.5 : 0;
+      else if (toTree) anim.yaw += dt * SPIN * anim.p;
+      else {
+        anim.yaw = ((((anim.yaw + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
+        anim.yaw += (0 - anim.yaw) * Math.min(1, dt * 4.5);
+        anim.pitchOffset += (0 - anim.pitchOffset) * Math.min(1, dt * 4.5);
+        if (anim.p < 0.02) { anim.yaw = 0; anim.pitchOffset = 0; }
+      }
+
+      if (!reduceMotion) {
+        anim.build = Math.min(1, anim.build + dt / BUILD);
+        if (state.tree) anim.grow = Math.min(1, anim.grow + dt / GROW);
+      }
+
+      const f = fit();
+      if (!f) return;
+      const small = f.w <= 720;
+      const panelW = small ? 0 : 336 + 48;
+      const areaW = small ? f.w : Math.max(320, f.w - panelW);
+      draw(f.ctx, f.w, f.h, getCloud(toQRText(state.link), currentStyle()), {
+        cam: easeInOut(Math.max(0, Math.min(1, anim.p))),
+        yaw: anim.yaw,
+        pitchOffset: anim.pitchOffset,
+        time: reduceMotion ? 0 : (now - t0) / 1000,
+        build: anim.build,
+        grow: anim.grow,
+        fs: small ? 6.5 : f.w < 1250 ? 11 : 12,
+        dpr: f.dpr,
+        fill: small ? 0.9 : 0.82,
+        cx: small ? f.w / 2 : Math.min(f.w / 2, areaW / 2 + 16),
+        areaW,
+        treeDrop: small ? f.h * 0.03 : 0,
+        snow: state.snow,
+        baubles: state.baubles,
+        bloom: small ? 0.6 : 1,
+        sky: true,
+      });
+    }
+
+    syncUI();
+    (document.fonts?.load('12px "Geist Mono"') ?? Promise.resolve()).finally(() => requestAnimationFrame(frame));
+  </script>
+</body>
+</html>
