@@ -1,0 +1,2200 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>聖誕祝福小卡產生器</title>
+
+  <!-- 載入節慶襯線體與清晰中文無襯線體 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;700&family=Playfair+Display:ital,wght@0,600;1,600&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    /* 基礎背景與字體設定（確保即使網路較慢或外部字體延遲，畫面仍維持節慶質感） */
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Noto Sans TC', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      color: #f5f5f4;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(16, 108, 76, 0.55) 0%, rgba(10, 46, 36, 0) 42%),
+        radial-gradient(circle at 86% 10%, rgba(145, 34, 41, 0.42) 0%, rgba(60, 12, 16, 0) 38%),
+        radial-gradient(circle at 50% 95%, rgba(212, 168, 84, 0.16) 0%, rgba(12, 24, 21, 0) 45%),
+        linear-gradient(160deg, #0b241d 0%, #091a16 48%, #151214 100%);
+      background-attachment: fixed;
+      overflow-x: hidden;
+    }
+
+    /* 節慶襯線標題字體 */
+    .font-serif-festive {
+      font-family: 'Playfair Display', 'Noto Serif TC', Georgia, serif;
+    }
+
+    /* 防止外部樣式載入前 SVG 異常放大 */
+    svg {
+      flex-shrink: 0;
+    }
+
+    /* 飄雪背景畫布 */
+    #snowCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* 小卡立體陰影與轉場動畫 */
+    .card-shadow {
+      box-shadow:
+        0 26px 55px -16px rgba(0, 0, 0, 0.65),
+        0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+    }
+
+    .card-fade {
+      transition: background 0.35s ease, color 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    /* 彈窗柔和進場動畫 */
+    @keyframes modalPop {
+      from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .modal-panel-animate {
+      animation: modalPop 0.22s ease-out forwards;
+    }
+
+    /* 提示訊息滑入動畫 */
+    @keyframes toastRise {
+      from {
+        opacity: 0;
+        transform: translate(-50%, 16px);
+      }
+      to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+    }
+
+    .toast-animate {
+      animation: toastRise 0.2s ease-out forwards;
+    }
+
+    /* 柔和自訂捲軸（針對彈窗與文字區） */
+    .nice-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .nice-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+    }
+    .nice-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    /* 避免未載入 Tailwind 時隱藏元素外露 */
+    .hidden {
+      display: none;
+    }
+
+    /* 橫向篩選列隱藏原生捲軸 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-300/30 selection:text-amber-100">
+  <!-- 背景飄雪畫布 -->
+  <canvas id="snowCanvas" aria-hidden="true"></canvas>
+
+  <!-- 主頁面內容容器 -->
+  <div class="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+    <!-- 頂部品牌標題與節慶氛圍開關 -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 sm:mb-8">
+      <div class="flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-red-700 to-red-950 border border-amber-300/40 shadow-lg flex items-center justify-center shrink-0">
+          <!-- 簡約聖誕樹圖示 -->
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 2.5L13.4 5.3L16.5 5.7L14.2 7.9L14.8 11L12 9.5L9.2 11L9.8 7.9L7.5 5.7L10.6 5.3L12 2.5Z" fill="#fcd34d" />
+            <path d="M12 7L6.5 14H9.2L5.5 18.8H18.5L14.8 14H17.5L12 7Z" fill="#10b981" fill-opacity="0.92" />
+            <rect x="10.4" y="18.8" width="3.2" height="3.2" rx="0.8" fill="#92400e" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-serif-festive text-2xl sm:text-3xl font-bold tracking-wide text-amber-100">
+            聖誕祝福小卡產生器
+          </h1>
+          <p class="text-xs sm:text-sm text-emerald-100/80 mt-0.5">
+            輸入收件人名字，下方多種賀詞與自訂版本即時同步更新
+          </p>
+        </div>
+      </div>
+
+      <!-- 氛圍控制按鈕：飄雪與音樂盒 -->
+      <div class="flex items-center gap-2.5 self-start sm:self-auto">
+        <button
+          id="snowToggleBtn"
+          type="button"
+          class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/20 text-xs sm:text-sm font-medium text-stone-100 backdrop-blur-md transition cursor-pointer"
+          aria-pressed="true"
+        >
+          <span aria-hidden="true">❄️</span>
+          <span id="snowToggleLabel">飄雪：開</span>
+        </button>
+
+        <button
+          id="musicToggleBtn"
+          type="button"
+          class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/20 text-xs sm:text-sm font-medium text-stone-100 backdrop-blur-md transition cursor-pointer"
+          aria-pressed="false"
+        >
+          <span aria-hidden="true">🎵</span>
+          <span id="musicToggleLabel">音樂盒：關</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 用戶輸入區（純手動輸入收件人與寄件人） -->
+    <section
+      class="bg-white/10 backdrop-blur-lg border border-white/20 rounded-3xl p-5 sm:p-6 shadow-2xl mb-6 sm:mb-8"
+      aria-label="輸入收件人與署名"
+    >
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+        <!-- 收件人輸入欄 -->
+        <div>
+          <label for="recipientInput" class="block text-sm font-medium text-amber-100 mb-2">
+            收件人名字 <span class="text-xs font-normal text-emerald-200/75">（即時套用至全部版本）</span>
+          </label>
+          <div class="relative flex items-center">
+            <input
+              id="recipientInput"
+              type="text"
+              maxlength="40"
+              autocomplete="off"
+              placeholder="請輸入對方名字或稱呼..."
+              class="w-full pl-4 pr-11 py-3 rounded-2xl bg-black/25 border border-white/25 text-base text-white placeholder:text-stone-400 focus:outline-none focus:border-amber-300 focus:ring-2 focus:ring-amber-300/25 transition"
+            />
+            <button
+              id="clearRecipientBtn"
+              type="button"
+              title="清除收件人名字"
+              aria-label="清除收件人名字"
+              class="hidden absolute right-2.5 w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-stone-200 flex items-center justify-center transition cursor-pointer"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- 寄件人署名輸入欄 -->
+        <div>
+          <label for="senderInput" class="block text-sm font-medium text-amber-100 mb-2">
+            你的署名 <span class="text-xs font-normal text-emerald-200/75">（選填）</span>
+          </label>
+          <div class="relative flex items-center">
+            <input
+              id="senderInput"
+              type="text"
+              maxlength="40"
+              autocomplete="off"
+              placeholder="請輸入你的名字或暱稱..."
+              class="w-full pl-4 pr-11 py-3 rounded-2xl bg-black/25 border border-white/25 text-base text-white placeholder:text-stone-400 focus:outline-none focus:border-amber-300 focus:ring-2 focus:ring-amber-300/25 transition"
+            />
+            <button
+              id="clearSenderBtn"
+              type="button"
+              title="清除署名"
+              aria-label="清除署名"
+              class="hidden absolute right-2.5 w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-stone-200 flex items-center justify-center transition cursor-pointer"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 簡短輸入提示 -->
+      <p id="recipientHint" class="mt-3 pt-3 border-t border-white/10 text-xs text-emerald-200/80 leading-relaxed">
+        輸入名字後，上方小卡預覽與下方所有祝福語版本（包含你新增的自訂版本）都會立即同步帶入；尚未輸入時會先保留「＿＿＿」空白位置。
+      </p>
+    </section>
+
+    <!-- 即時小卡預覽與外觀設定區 -->
+    <section
+      id="previewSection"
+      class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-stretch mb-10 scroll-mt-6"
+      aria-label="即時小卡預覽與設定"
+    >
+      <!-- 左側：聖誕小卡實體預覽 -->
+      <div class="lg:col-span-7 flex flex-col">
+        <div
+          id="cardPreview"
+          class="card-fade card-shadow relative rounded-3xl p-6 sm:p-8 min-h-[420px] sm:min-h-[480px] flex flex-col justify-between overflow-hidden"
+        >
+          <!-- 內層節慶細框與四角星點 -->
+          <div
+            id="cardInnerBorder"
+            class="absolute inset-3 sm:inset-4 rounded-2xl border-2 pointer-events-none"
+            aria-hidden="true"
+          >
+            <span class="absolute top-2.5 left-3 text-sm opacity-75">✦</span>
+            <span class="absolute top-2.5 right-3 text-sm opacity-75">✦</span>
+            <span class="absolute bottom-2.5 left-3 text-sm opacity-75">✦</span>
+            <span class="absolute bottom-2.5 right-3 text-sm opacity-75">✦</span>
+          </div>
+
+          <!-- 頂部插圖與節慶標題 -->
+          <div class="relative z-10 text-center pt-3">
+            <div id="cardIconContainer" class="flex justify-center mb-2"></div>
+            <p
+              id="cardSubtitle"
+              class="font-serif-festive italic text-base sm:text-lg tracking-widest opacity-90"
+            >
+              Merry Christmas
+            </p>
+            <div id="cardDivider" class="w-16 h-0.5 rounded-full mx-auto mt-3 opacity-80"></div>
+          </div>
+
+          <!-- 中段稱呼與祝福語內文 -->
+          <div class="relative z-10 px-2 sm:px-5 py-6 flex-1 flex flex-col justify-center">
+            <p
+              id="cardSalutation"
+              class="font-serif-festive text-lg sm:text-xl font-bold mb-3"
+            ></p>
+            <p
+              id="cardBodyText"
+              class="text-sm sm:text-base leading-8 whitespace-pre-line opacity-95 break-words"
+            ></p>
+          </div>
+
+          <!-- 底部日期與署名 -->
+          <div
+            id="cardFooterBorder"
+            class="relative z-10 mx-2 sm:mx-5 pt-3.5 pb-2 border-t flex items-center justify-between gap-3"
+          >
+            <span class="text-[11px] sm:text-xs tracking-wider opacity-75">DEC 25 · 2026</span>
+            <span
+              id="cardSignature"
+              class="font-serif-festive text-sm sm:text-base font-semibold text-right break-words"
+            ></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右側：主題配色、內文微調與匯出按鈕 -->
+      <div class="lg:col-span-5 bg-white/10 backdrop-blur-lg border border-white/20 rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col justify-between gap-5">
+        <div class="space-y-5">
+          <!-- 主題配色選擇 -->
+          <div>
+            <p class="text-sm font-medium text-amber-100 mb-3">選擇小卡主題配色</p>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                data-theme="velvet"
+                class="theme-btn flex items-center gap-2.5 p-3 rounded-2xl border border-white/15 bg-white/5 hover:bg-white/15 transition cursor-pointer text-left"
+              >
+                <span class="w-5 h-5 rounded-full shrink-0 border border-amber-200/70" style="background: linear-gradient(135deg, #8b1e24, #3d090d);"></span>
+                <span class="text-xs sm:text-sm font-medium text-stone-100">經典紅金</span>
+              </button>
+              <button
+                type="button"
+                data-theme="forest"
+                class="theme-btn flex items-center gap-2.5 p-3 rounded-2xl border border-white/15 bg-white/5 hover:bg-white/15 transition cursor-pointer text-left"
+              >
+                <span class="w-5 h-5 rounded-full shrink-0 border border-emerald-200/70" style="background: linear-gradient(135deg, #16513e, #061c16);"></span>
+                <span class="text-xs sm:text-sm font-medium text-stone-100">冬夜森林</span>
+              </button>
+              <button
+                type="button"
+                data-theme="cream"
+                class="theme-btn flex items-center gap-2.5 p-3 rounded-2xl border border-white/15 bg-white/5 hover:bg-white/15 transition cursor-pointer text-left"
+              >
+                <span class="w-5 h-5 rounded-full shrink-0 border border-amber-700/40" style="background: linear-gradient(135deg, #fffcf4, #ecdfc4);"></span>
+                <span class="text-xs sm:text-sm font-medium text-stone-100">雪白暖陽</span>
+              </button>
+              <button
+                type="button"
+                data-theme="cocoa"
+                class="theme-btn flex items-center gap-2.5 p-3 rounded-2xl border border-white/15 bg-white/5 hover:bg-white/15 transition cursor-pointer text-left"
+              >
+                <span class="w-5 h-5 rounded-full shrink-0 border border-amber-200/60" style="background: linear-gradient(135deg, #56362d, #21120e);"></span>
+                <span class="text-xs sm:text-sm font-medium text-stone-100">肉桂可可</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 即時微調文字框 -->
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <label for="customEditArea" class="text-sm font-medium text-amber-100">
+                目前套用內容
+              </label>
+              <div class="flex items-center gap-2">
+                <span
+                  id="activeVersionBadge"
+                  class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-amber-300/20 border border-amber-300/40 text-amber-200"
+                ></span>
+                <button
+                  id="resetEditBtn"
+                  type="button"
+                  class="hidden text-[11px] px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-stone-200 transition cursor-pointer"
+                >
+                  還原
+                </button>
+              </div>
+            </div>
+            <textarea
+              id="customEditArea"
+              rows="5"
+              placeholder="也可直接在此微調上方小卡內文..."
+              class="nice-scroll w-full px-3.5 py-3 rounded-2xl bg-black/25 border border-white/20 text-sm text-white leading-relaxed placeholder:text-stone-400 focus:outline-none focus:border-amber-300/80 resize-none"
+            ></textarea>
+            <p id="editModeHint" class="hidden mt-1.5 text-[11px] text-amber-200/85">
+              目前正在手動微調預覽文字；若要存成固定版本，請點擊下方「＋ 新增自訂版本」。
+            </p>
+          </div>
+        </div>
+
+        <!-- 下載與複製按鈕 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-2.5 pt-2 border-t border-white/10">
+          <button
+            id="downloadCardBtn"
+            type="button"
+            class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-300 hover:from-amber-300 hover:to-yellow-200 text-emerald-950 font-semibold text-sm shadow-lg shadow-amber-900/30 active:scale-[0.98] transition cursor-pointer"
+          >
+            <svg width="18" height="18" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            <span>下載 PNG 小卡</span>
+          </button>
+
+          <button
+            id="copyCurrentBtn"
+            type="button"
+            class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-emerald-800/80 hover:bg-emerald-700 border border-emerald-400/35 text-white font-semibold text-sm active:scale-[0.98] transition cursor-pointer"
+          >
+            <svg width="18" height="18" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="9" width="13" height="13" rx="2" />
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+            </svg>
+            <span>複製小卡文字</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 多版本祝福語清單區（可新增、編輯、刪除自訂版本） -->
+    <section aria-label="多個祝福文字版本">
+      <!-- 標題列與新增自訂版本按鈕 -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-5">
+        <div>
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <h2 class="font-serif-festive text-xl sm:text-2xl font-bold text-amber-100">
+              祝福語文字版本
+            </h2>
+            <span
+              id="versionCountBadge"
+              class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-emerald-100"
+            ></span>
+          </div>
+          <p class="text-xs sm:text-sm text-emerald-100/75 mt-1">
+            點選「套用至小卡」即時預覽，也可以直接編輯現有文字或新增你專屬的祝福版本。
+          </p>
+        </div>
+
+        <button
+          id="openAddModalBtn"
+          type="button"
+          class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-300 hover:from-amber-300 hover:to-yellow-200 text-emerald-950 font-bold text-sm shadow-lg shadow-amber-900/30 active:scale-[0.98] transition cursor-pointer shrink-0"
+        >
+          <svg width="18" height="18" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+          <span>新增自訂版本</span>
+        </button>
+      </div>
+
+      <!-- 分類篩選標籤 -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 mb-5" role="tablist" aria-label="祝福語風格分類">
+        <button type="button" data-filter="all" class="filter-tab shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-amber-300 text-emerald-950 transition cursor-pointer">
+          全部 (<span data-count="all">0</span>)
+        </button>
+        <button type="button" data-filter="custom" class="filter-tab shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-white/10 text-stone-100 hover:bg-white/20 transition cursor-pointer">
+          我的自訂 (<span data-count="custom">0</span>)
+        </button>
+        <button type="button" data-filter="warm" class="filter-tab shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-white/10 text-stone-100 hover:bg-white/20 transition cursor-pointer">
+          溫暖・治癒 (<span data-count="warm">0</span>)
+        </button>
+        <button type="button" data-filter="romantic" class="filter-tab shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-white/10 text-stone-100 hover:bg-white/20 transition cursor-pointer">
+          浪漫 (<span data-count="romantic">0</span>)
+        </button>
+        <button type="button" data-filter="family" class="filter-tab shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-white/10 text-stone-100 hover:bg-white/20 transition cursor-pointer">
+          家人 (<span data-count="family">0</span>)
+        </button>
+        <button type="button" data-filter="work" class="filter-tab shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-white/10 text-stone-100 hover:bg-white/20 transition cursor-pointer">
+          職場 (<span data-count="work">0</span>)
+        </button>
+        <button type="button" data-filter="funny" class="filter-tab shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-white/10 text-stone-100 hover:bg-white/20 transition cursor-pointer">
+          幽默 (<span data-count="funny">0</span>)
+        </button>
+        <button type="button" data-filter="short" class="filter-tab shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-white/10 text-stone-100 hover:bg-white/20 transition cursor-pointer">
+          簡約・英文 (<span data-count="short">0</span>)
+        </button>
+      </div>
+
+      <!-- 祝福語卡片清單 -->
+      <div id="versionsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5"></div>
+
+      <!-- 「我的自訂」尚無內容時的空狀態 -->
+      <div
+        id="emptyCustomState"
+        class="hidden bg-white/5 border border-dashed border-amber-200/35 rounded-3xl p-8 sm:p-10 text-center"
+      >
+        <p class="text-3xl mb-3" aria-hidden="true">✍️</p>
+        <h3 class="text-base sm:text-lg font-semibold text-amber-100 mb-1.5">
+          還沒有自訂的祝福語版本
+        </h3>
+        <p class="text-xs sm:text-sm text-emerald-100/75 max-w-md mx-auto mb-5 leading-relaxed">
+          你可以寫下自己的口吻與回憶，使用 <code class="px-1.5 py-0.5 rounded bg-black/30 text-amber-200">{name}</code> 與 <code class="px-1.5 py-0.5 rounded bg-black/30 text-amber-200">{sender}</code> 就會自動帶入上方輸入的名字與署名！
+        </p>
+        <button
+          id="emptyAddVersionBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-5 py-3 rounded-2xl bg-amber-300 hover:bg-amber-200 text-emerald-950 font-semibold text-sm transition cursor-pointer"
+        >
+          <span>＋ 立即新增第一個版本</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 頁尾說明 -->
+    <footer class="mt-12 pt-6 border-t border-white/10 text-center text-xs text-emerald-100/60">
+      <p>聖誕心意小卡產生器 · 所有自訂內容會儲存在目前瀏覽器中，可直接複製文字或下載高畫質 PNG 圖檔分享。</p>
+    </footer>
+  </div>
+
+  <!-- 新增 / 編輯祝福語版本的自訂彈窗 -->
+  <div
+    id="versionModal"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modalTitle"
+  >
+    <!-- 半透明背景遮罩 -->
+    <div id="modalBackdrop" class="absolute inset-0 bg-black/70 backdrop-blur-sm"></div>
+
+    <!-- 彈窗主體 -->
+    <div class="modal-panel-animate relative z-10 w-full max-w-xl max-h-[90vh] overflow-y-auto nice-scroll bg-gradient-to-b from-[#133329] to-[#0f1f1c] border border-amber-200/30 rounded-3xl p-5 sm:p-6 shadow-2xl">
+      <div class="flex items-center justify-between gap-3 pb-4 border-b border-white/10">
+        <div>
+          <h3 id="modalTitle" class="font-serif-festive text-xl font-bold text-amber-100">
+            新增自訂祝福版本
+          </h3>
+          <p class="text-xs text-emerald-100/70 mt-0.5">
+            可使用 <code class="px-1 py-0.5 rounded bg-black/30 text-amber-200">{name}</code> 代表收件人、<code class="px-1 py-0.5 rounded bg-black/30 text-amber-200">{sender}</code> 代表署名
+          </p>
+        </div>
+        <button
+          id="closeModalBtn"
+          type="button"
+          aria-label="關閉視窗"
+          class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-stone-200 flex items-center justify-center transition cursor-pointer shrink-0"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="versionForm" class="space-y-4 mt-4" novalidate>
+        <!-- 圖示選擇 -->
+        <div>
+          <p class="text-xs font-medium text-amber-100 mb-2">選擇小卡標誌圖示</p>
+          <div id="modalEmojiPicker" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- 版本標題與風格標籤 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="modalTitleInput" class="block text-xs font-medium text-amber-100 mb-1.5">
+              版本名稱 <span class="text-rose-300">*</span>
+            </label>
+            <input
+              id="modalTitleInput"
+              type="text"
+              maxlength="24"
+              placeholder="例如：給高中死黨、專屬告白"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-black/30 border border-white/20 text-sm text-white placeholder:text-stone-400 focus:outline-none focus:border-amber-300"
+            />
+          </div>
+
+          <div>
+            <label for="modalTagInput" class="block text-xs font-medium text-amber-100 mb-1.5">
+              簡短標籤 <span class="text-emerald-200/60">（選填）</span>
+            </label>
+            <input
+              id="modalTagInput"
+              type="text"
+              maxlength="16"
+              placeholder="例如：真誠走心、輕鬆幽默"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-black/30 border border-white/20 text-sm text-white placeholder:text-stone-400 focus:outline-none focus:border-amber-300"
+            />
+          </div>
+        </div>
+
+        <!-- 快捷插入變數按鈕（方便平板與手機點擊輸入） -->
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <span class="text-[11px] text-emerald-100/75">點擊插入至目前欄位：</span>
+          <button
+            id="insertNameBtn"
+            type="button"
+            class="px-2.5 py-1 rounded-lg bg-amber-300/20 hover:bg-amber-300/30 border border-amber-300/40 text-amber-200 text-xs font-medium transition cursor-pointer"
+          >
+            ＋ 插入 {name}
+          </button>
+          <button
+            id="insertSenderBtn"
+            type="button"
+            class="px-2.5 py-1 rounded-lg bg-emerald-400/15 hover:bg-emerald-400/25 border border-emerald-300/35 text-emerald-200 text-xs font-medium transition cursor-pointer"
+          >
+            ＋ 插入 {sender}
+          </button>
+        </div>
+
+        <!-- 開頭稱呼 -->
+        <div>
+          <label for="modalSalutationInput" class="block text-xs font-medium text-amber-100 mb-1.5">
+            開頭稱呼
+          </label>
+          <input
+            id="modalSalutationInput"
+            type="text"
+            maxlength="60"
+            placeholder="例如：親愛的 {name}："
+            class="w-full px-3.5 py-2.5 rounded-xl bg-black/30 border border-white/20 text-sm text-white placeholder:text-stone-400 focus:outline-none focus:border-amber-300"
+          />
+        </div>
+
+        <!-- 祝福語內文 -->
+        <div>
+          <label for="modalBodyInput" class="block text-xs font-medium text-amber-100 mb-1.5">
+            祝福語內文 <span class="text-rose-300">*</span>
+          </label>
+          <textarea
+            id="modalBodyInput"
+            rows="4"
+            maxlength="600"
+            placeholder="寫下你想說的話，例如：謝謝 {name} 今年陪我度過許多時刻，願你聖誕快樂、天天開心！"
+            class="nice-scroll w-full px-3.5 py-2.5 rounded-xl bg-black/30 border border-white/20 text-sm text-white leading-relaxed placeholder:text-stone-400 focus:outline-none focus:border-amber-300 resize-none"
+          ></textarea>
+        </div>
+
+        <!-- 結尾署名句 -->
+        <div>
+          <label for="modalClosingInput" class="block text-xs font-medium text-amber-100 mb-1.5">
+            結尾署名句 <span class="text-emerald-200/60">（若未輸入署名將顯示預設祝福語）</span>
+          </label>
+          <input
+            id="modalClosingInput"
+            type="text"
+            maxlength="60"
+            placeholder="例如：{sender} 敬祝"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-black/30 border border-white/20 text-sm text-white placeholder:text-stone-400 focus:outline-none focus:border-amber-300"
+          />
+        </div>
+
+        <!-- 彈窗內即時預覽 -->
+        <div class="rounded-2xl bg-black/25 border border-white/10 p-3.5">
+          <p class="text-[11px] text-amber-200/80 mb-1.5 font-medium">即時套用預覽</p>
+          <div id="modalLivePreview" class="text-xs sm:text-sm text-stone-100/95 leading-relaxed whitespace-pre-line break-words"></div>
+        </div>
+
+        <!-- 驗證錯誤訊息 -->
+        <p id="modalErrorMsg" class="hidden text-xs text-rose-300 font-medium bg-rose-500/15 border border-rose-400/30 rounded-xl px-3 py-2"></p>
+
+        <!-- 底部操作按鈕 -->
+        <div class="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-white/10">
+          <button
+            id="deleteVersionBtn"
+            type="button"
+            class="hidden px-3.5 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/35 text-rose-200 text-xs sm:text-sm font-medium transition cursor-pointer"
+          >
+            刪除版本
+          </button>
+
+          <div class="flex items-center gap-2 ml-auto">
+            <button
+              id="cancelModalBtn"
+              type="button"
+              class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-stone-100 text-xs sm:text-sm font-medium transition cursor-pointer"
+            >
+              取消
+            </button>
+            <button
+              id="saveVersionBtn"
+              type="submit"
+              class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-300 hover:from-amber-300 hover:to-yellow-200 text-emerald-950 text-xs sm:text-sm font-bold shadow-md transition cursor-pointer"
+            >
+              儲存版本
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 輕量提示 Toast -->
+  <div
+    id="toast"
+    class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] max-w-[90vw] px-4 py-2.5 rounded-2xl bg-emerald-950/95 border border-amber-300/45 text-amber-100 text-xs sm:text-sm font-medium shadow-2xl toast-animate text-center"
+    role="status"
+    aria-live="polite"
+  >
+    <span id="toastText"></span>
+  </div>
+
+  <script>
+    'use strict';
+
+    // ==================== 1. 常數與預設資料 ====================
+
+    const STORAGE_KEY = 'christmas_card_state_v1';
+    const BLANK_NAME_PLACEHOLDER = '＿＿＿';
+
+    // 彈窗可選的節慶圖示
+    const MODAL_EMOJIS = ['🎄', '🎅', '🎁', '⛄', '❄️', '✨', '❤️', '🔔', '🦌', '☕', '🌟', '💌'];
+
+    // 四款小卡主題設定（同時用於畫面預覽與 PNG 畫布匯出）
+    const THEMES = {
+      velvet: {
+        name: '經典紅金',
+        background: 'linear-gradient(155deg, #8b1e24 0%, #5c1015 55%, #3a080c 100%)',
+        textColor: '#fef3c7',
+        bodyColor: '#fff7e6',
+        accentColor: '#f4c76b',
+        borderColor: 'rgba(244, 199, 107, 0.52)',
+        dividerColor: '#f4c76b',
+        footerBorder: 'rgba(244, 199, 107, 0.3)',
+        canvasStops: ['#8b1e24', '#5c1015', '#3a080c'],
+        canvasSnow: 'rgba(255, 255, 255, 0.09)',
+        iconType: 'tree'
+      },
+      forest: {
+        name: '冬夜森林',
+        background: 'linear-gradient(155deg, #16513e 0%, #0d3528 55%, #061c16 100%)',
+        textColor: '#fef3c7',
+        bodyColor: '#ecfdf5',
+        accentColor: '#f0c975',
+        borderColor: 'rgba(240, 201, 117, 0.48)',
+        dividerColor: '#f0c975',
+        footerBorder: 'rgba(240, 201, 117, 0.28)',
+        canvasStops: ['#16513e', '#0d3528', '#061c16'],
+        canvasSnow: 'rgba(255, 255, 255, 0.09)',
+        iconType: 'wreath'
+      },
+      cream: {
+        name: '雪白暖陽',
+        background: 'linear-gradient(155deg, #fffdf7 0%, #f7efe0 60%, #ecdfc4 100%)',
+        textColor: '#7f1d1d',
+        bodyColor: '#3f2e22',
+        accentColor: '#b45309',
+        borderColor: 'rgba(139, 30, 36, 0.3)',
+        dividerColor: '#b45309',
+        footerBorder: 'rgba(139, 30, 36, 0.2)',
+        canvasStops: ['#fffdf7', '#f7efe0', '#ecdfc4'],
+        canvasSnow: 'rgba(139, 30, 36, 0.06)',
+        iconType: 'star'
+      },
+      cocoa: {
+        name: '肉桂可可',
+        background: 'linear-gradient(155deg, #56362d 0%, #3a211a 55%, #21120e 100%)',
+        textColor: '#fde68a',
+        bodyColor: '#f7ece1',
+        accentColor: '#e9b970',
+        borderColor: 'rgba(233, 185, 112, 0.45)',
+        dividerColor: '#e9b970',
+        footerBorder: 'rgba(233, 185, 112, 0.26)',
+        canvasStops: ['#56362d', '#3a211a', '#21120e'],
+        canvasSnow: 'rgba(255, 240, 220, 0.08)',
+        iconType: 'cocoa'
+      }
+    };
+
+    // 內建 8 種不同語氣風格的聖誕賀詞版本
+    const DEFAULT_VERSIONS = [
+      {
+        id: 'warm-friend',
+        title: '溫暖摯友',
+        tag: '真誠感謝',
+        category: 'warm',
+        emoji: '🎄',
+        isCustom: false,
+        salutationTpl: '親愛的 {name}：',
+        bodyTpl: '聖誕節又來臨了，想到今年能和你分享這麼多笑聲與日常，心裡就覺得特別溫暖。\n願你在接下來的日子裡，總是被溫柔善待、所有願望都慢慢實現。\n聖誕快樂，記得對自己好一點！',
+        closingTpl: '永遠支持你的 {sender}',
+        defaultClosingNoSender: '祝 平安喜樂'
+      },
+      {
+        id: 'healing-note',
+        title: '治癒鼓勵',
+        tag: '溫柔陪伴',
+        category: 'warm',
+        emoji: '🕯️',
+        isCustom: false,
+        salutationTpl: '致 閃閃發光的 {name}：',
+        bodyTpl: '辛苦了一整年，那些咬牙撐過的時刻、默默努力的日常，其實都讓你變得更加耀眼。\n這個聖誕夜，什麼煩惱都先暫停一下吧，泡杯熱茶、好好休息。\n願新的一年溫柔相待，你值得所有美好。',
+        closingTpl: '陪你加油的 {sender}',
+        defaultClosingNoSender: '願你一切順心'
+      },
+      {
+        id: 'romantic-love',
+        title: '浪漫告白',
+        tag: '甜蜜心意',
+        category: 'romantic',
+        emoji: '❤️',
+        isCustom: false,
+        salutationTpl: '最特別的 {name}：',
+        bodyTpl: '冬天的街道亮滿燈飾，而我眼裡最暖的光，一直都是你的笑容。\n謝謝你讓平凡的日子也像聖誕夜一樣值得期待。\n今年想跟你一起許願，明年、後年也都想牽著你的手過節。',
+        closingTpl: '滿心想你的 {sender}',
+        defaultClosingNoSender: '聖誕快樂，我的寶藏'
+      },
+      {
+        id: 'family-care',
+        title: '家人長輩',
+        tag: '溫馨敬意',
+        category: 'family',
+        emoji: '🎁',
+        isCustom: false,
+        salutationTpl: '敬愛的 {name}：',
+        bodyTpl: '感謝您這一年來的照顧與關心，無論外頭天氣多冷，只要想到您就覺得特別安心。\n誠摯祝福您聖誕佳節愉快、身體健康、天天順心舒暢，每天都有好心情相伴。',
+        closingTpl: '晚輩 {sender} 敬祝',
+        defaultClosingNoSender: '敬祝 聖誕快樂・身體健康'
+      },
+      {
+        id: 'work-partner',
+        title: '職場夥伴',
+        tag: '禮貌得體',
+        category: 'work',
+        emoji: '✨',
+        isCustom: false,
+        salutationTpl: '{name} 您好：',
+        bodyTpl: '這一年非常感謝您的協助與默契合作，讓許多專案都能順利推進。\n值此聖誕佳節，獻上最誠摯的祝福，願您假期愉快、身心放鬆，新的一年事業與生活皆收穫滿滿！',
+        closingTpl: '{sender} 敬上',
+        defaultClosingNoSender: '祝 佳節愉快・新年順利'
+      },
+      {
+        id: 'funny-buddy',
+        title: '幽默趣味',
+        tag: '輕鬆歡樂',
+        category: 'funny',
+        emoji: '🎅',
+        isCustom: false,
+        salutationTpl: '嗨！{name}：',
+        bodyTpl: '聖誕老公公剛偷偷跟我說，你今年的表現還不錯，勉強列入乖寶寶名單。\n可惜煙囪太小塞不下禮物，只好先寄出這張滿滿祝福的小卡，祝你吃不胖、睡得飽、荷包比聖誕樹還豐滿！',
+        closingTpl: '你的快樂夥伴 {sender}',
+        defaultClosingNoSender: 'Merry X’mas 吃大餐去！'
+      },
+      {
+        id: 'bilingual-chic',
+        title: '簡約中英',
+        tag: '質感雙語',
+        category: 'short',
+        emoji: '❄️',
+        isCustom: false,
+        salutationTpl: 'Dear {name},',
+        bodyTpl: 'May your days be merry, bright, and filled with cozy moments.\n願這段閃爍的冬日時光，為你帶來滿滿的平靜、溫暖與好運，聖誕快樂！',
+        closingTpl: 'With love, {sender}',
+        defaultClosingNoSender: 'Warmest Wishes'
+      },
+      {
+        id: 'minimal-short',
+        title: '極簡短句',
+        tag: '適合限動',
+        category: 'short',
+        emoji: '🌟',
+        isCustom: false,
+        salutationTpl: 'To {name}：',
+        bodyTpl: '聖誕快樂！願今年所有的遺憾，都是明年驚喜的鋪墊，平安、溫暖、一直開心。',
+        closingTpl: 'From {sender}',
+        defaultClosingNoSender: 'Merry Christmas'
+      }
+    ];
+
+    // 深拷貝預設版本清單
+    function cloneDefaultVersions() {
+      return DEFAULT_VERSIONS.map((item) => ({ ...item }));
+    }
+
+    // ==================== 2. 應用程式狀態與儲存 ====================
+
+    const state = {
+      recipientName: '',
+      senderName: '',
+      selectedThemeId: 'velvet',
+      selectedVersionId: 'warm-friend',
+      filterCategory: 'all',
+      isCustomEditingPreview: false,
+      customPreviewText: '',
+      snowEnabled: true,
+      musicPlaying: false,
+      editingVersionId: null,
+      modalSelectedEmoji: '🎄',
+      deleteConfirmPending: false,
+      lastFocusedModalField: null
+    };
+
+    let greetingVersions = cloneDefaultVersions();
+    const dom = {};
+
+    // 從 localStorage 安全讀取（若被沙盒限制則自動略過）
+    function loadSavedState() {
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.versions) && parsed.versions.length > 0) {
+          greetingVersions = parsed.versions.filter(
+            (v) => v && typeof v.id === 'string' && typeof v.title === 'string' && typeof v.bodyTpl === 'string'
+          );
+          if (greetingVersions.length === 0) {
+            greetingVersions = cloneDefaultVersions();
+          }
+        }
+        if (parsed && parsed.selectedThemeId && THEMES[parsed.selectedThemeId]) {
+          state.selectedThemeId = parsed.selectedThemeId;
+        }
+        if (parsed && typeof parsed.selectedVersionId === 'string') {
+          const exists = greetingVersions.some((v) => v.id === parsed.selectedVersionId);
+          state.selectedVersionId = exists ? parsed.selectedVersionId : greetingVersions[0].id;
+        }
+      } catch (err) {
+        console.warn('無法讀取本機儲存資料，將使用預設狀態：', err);
+      }
+    }
+
+    // 安全儲存版本清單與主題偏好
+    function saveState() {
+      try {
+        const payload = {
+          versions: greetingVersions,
+          selectedThemeId: state.selectedThemeId,
+          selectedVersionId: state.selectedVersionId
+        };
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (err) {
+        console.warn('無法寫入本機儲存空間：', err);
+      }
+    }
+
+    // ==================== 3. 工具函式 ====================
+
+    // 跳脫 HTML 特殊字元，防止使用者輸入破壞版面
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // 取得目前顯示用的收件人名稱
+    function getDisplayName() {
+      const trimmed = state.recipientName.trim();
+      return trimmed || BLANK_NAME_PLACEHOLDER;
+    }
+
+    // 套用模板變數 {name} 與 {sender}
+    function renderSalutation(version) {
+      const name = getDisplayName();
+      const tpl = version.salutationTpl || '親愛的 {name}：';
+      return tpl.replace(/\{name\}/g, name).replace(/\{sender\}/g, state.senderName.trim());
+    }
+
+    function renderBody(version) {
+      const name = getDisplayName();
+      const sender = state.senderName.trim() || '你的朋友';
+      return (version.bodyTpl || '')
+        .replace(/\{name\}/g, name)
+        .replace(/\{sender\}/g, sender);
+    }
+
+    function renderClosing(version) {
+      const sender = state.senderName.trim();
+      const name = getDisplayName();
+      if (!sender) {
+        return version.defaultClosingNoSender || '祝 聖誕快樂';
+      }
+      const tpl = version.closingTpl || '{sender} 敬祝';
+      return tpl.replace(/\{sender\}/g, sender).replace(/\{name\}/g, name);
+    }
+
+    // 組合完整可複製純文字
+    function getFullVersionText(version, overrideBody = null) {
+      const salutation = renderSalutation(version);
+      const body = overrideBody !== null ? overrideBody : renderBody(version);
+      const closing = renderClosing(version);
+      return `${salutation}\n\n${body}\n\n${closing}`;
+    }
+
+    function getActiveVersion() {
+      return greetingVersions.find((v) => v.id === state.selectedVersionId) || greetingVersions[0];
+    }
+
+    // 輕量提示 Toast（絕不使用 alert）
+    let toastTimer = null;
+    function showToast(message) {
+      if (!dom.toast || !dom.toastText) return;
+      dom.toastText.textContent = message;
+      dom.toast.classList.remove('hidden');
+      // 重新觸發動畫
+      dom.toast.classList.remove('toast-animate');
+      void dom.toast.offsetWidth;
+      dom.toast.classList.add('toast-animate');
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        dom.toast.classList.add('hidden');
+      }, 2400);
+    }
+
+    // 安全複製文字到剪貼簿（優先使用 execCommand 相容 iFrame 與行動裝置 WebView）
+    function copyTextToClipboard(text, successMsg) {
+      try {
+        const tempArea = document.createElement('textarea');
+        tempArea.value = text;
+        tempArea.setAttribute('readonly', '');
+        tempArea.style.position = 'fixed';
+        tempArea.style.top = '-9999px';
+        tempArea.style.left = '-9999px';
+        tempArea.style.opacity = '0';
+        document.body.appendChild(tempArea);
+        tempArea.focus();
+        tempArea.select();
+        tempArea.setSelectionRange(0, tempArea.value.length);
+        const ok = document.execCommand('copy');
+        document.body.removeChild(tempArea);
+
+        if (ok) {
+          showToast(successMsg || '已複製到剪貼簿');
+        } else {
+          showToast('複製失敗，請長按文字手動複製');
+        }
+      } catch (err) {
+        console.error('複製失敗：', err);
+        showToast('複製失敗，請手動選取文字複製');
+      }
+    }
+
+    // 取得小卡頂部主題 SVG 插圖（含明確尺寸屬性）
+    function getThemeIconSvg(iconType, accentColor) {
+      if (iconType === 'wreath') {
+        return `
+          <svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <circle cx="32" cy="33" r="19" stroke="#34d399" stroke-width="7" stroke-opacity="0.9" />
+            <circle cx="32" cy="33" r="19" stroke="${accentColor}" stroke-width="1.5" stroke-dasharray="3 5" />
+            <path d="M24 16L32 22L40 16L36 27L32 23L28 27L24 16Z" fill="#dc2626" />
+            <circle cx="20" cy="36" r="2.6" fill="#ef4444" />
+            <circle cx="44" cy="32" r="2.6" fill="#fcd34d" />
+            <circle cx="32" cy="51" r="2.6" fill="#ef4444" />
+            <circle cx="24" cy="24" r="2.2" fill="#fcd34d" />
+          </svg>
+        `;
+      }
+      if (iconType === 'star') {
+        return `
+          <svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <path d="M32 7L37.8 24.4H56L41.2 35.2L46.8 52.8L32 42L17.2 52.8L22.8 35.2L8 24.4H26.2L32 7Z" fill="#b91c1c" fill-opacity="0.92" />
+            <path d="M32 16L35.2 26H45.8L37.2 32.2L40.4 42.4L32 36L23.6 42.4L26.8 32.2L18.2 26H28.8L32 16Z" fill="${accentColor}" />
+            <circle cx="32" cy="30" r="3.5" fill="#fffdf7" />
+          </svg>
+        `;
+      }
+      if (iconType === 'cocoa') {
+        return `
+          <svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <path d="M25 14C23 17 26 19 24 23" stroke="${accentColor}" stroke-width="2.2" stroke-linecap="round" opacity="0.85" />
+            <path d="M33 12C31 15 34 18 32 22" stroke="${accentColor}" stroke-width="2.2" stroke-linecap="round" opacity="0.85" />
+            <path d="M40 15C38 18 41 20 39 23" stroke="${accentColor}" stroke-width="2.2" stroke-linecap="round" opacity="0.85" />
+            <rect x="16" y="27" width="28" height="23" rx="6" fill="#991b1b" stroke="${accentColor}" stroke-width="2" />
+            <path d="M44 31H47C50.5 31 52.5 33.5 52.5 36.8C52.5 40 50.5 42.5 47 42.5H44" stroke="${accentColor}" stroke-width="2.6" stroke-linecap="round" />
+            <path d="M23 36L30 43L37 36" stroke="#fef3c7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.85" />
+            <rect x="13" y="50" width="34" height="3.5" rx="1.75" fill="${accentColor}" opacity="0.85" />
+          </svg>
+        `;
+      }
+      // 預設：經典聖誕樹
+      return `
+        <svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <path d="M32 6L34.7 12.2L41.4 12.8L36.3 17.2L37.8 23.8L32 20.3L26.2 23.8L27.7 17.2L22.6 12.8L29.3 12.2L32 6Z" fill="${accentColor}" />
+          <path d="M32 19L19 35H25L14 48H50L39 35H45L32 19Z" fill="#0f766e" stroke="${accentColor}" stroke-width="1.5" stroke-linejoin="round" />
+          <circle cx="28" cy="34" r="2.2" fill="#ef4444" />
+          <circle cx="37" cy="40" r="2.4" fill="#fcd34d" />
+          <circle cx="24" cy="43" r="2" fill="#fef3c7" />
+          <rect x="27.5" y="48" width="9" height="8" rx="1.8" fill="#78350f" />
+        </svg>
+      `;
+    }
+
+    // ==================== 4. DOM 快取 ====================
+
+    function cacheDom() {
+      dom.snowCanvas = document.getElementById('snowCanvas');
+      dom.snowToggleBtn = document.getElementById('snowToggleBtn');
+      dom.snowToggleLabel = document.getElementById('snowToggleLabel');
+      dom.musicToggleBtn = document.getElementById('musicToggleBtn');
+      dom.musicToggleLabel = document.getElementById('musicToggleLabel');
+
+      dom.recipientInput = document.getElementById('recipientInput');
+      dom.clearRecipientBtn = document.getElementById('clearRecipientBtn');
+      dom.senderInput = document.getElementById('senderInput');
+      dom.clearSenderBtn = document.getElementById('clearSenderBtn');
+
+      dom.previewSection = document.getElementById('previewSection');
+      dom.cardPreview = document.getElementById('cardPreview');
+      dom.cardInnerBorder = document.getElementById('cardInnerBorder');
+      dom.cardIconContainer = document.getElementById('cardIconContainer');
+      dom.cardSubtitle = document.getElementById('cardSubtitle');
+      dom.cardDivider = document.getElementById('cardDivider');
+      dom.cardSalutation = document.getElementById('cardSalutation');
+      dom.cardBodyText = document.getElementById('cardBodyText');
+      dom.cardFooterBorder = document.getElementById('cardFooterBorder');
+      dom.cardSignature = document.getElementById('cardSignature');
+
+      dom.customEditArea = document.getElementById('customEditArea');
+      dom.activeVersionBadge = document.getElementById('activeVersionBadge');
+      dom.resetEditBtn = document.getElementById('resetEditBtn');
+      dom.editModeHint = document.getElementById('editModeHint');
+      dom.downloadCardBtn = document.getElementById('downloadCardBtn');
+      dom.copyCurrentBtn = document.getElementById('copyCurrentBtn');
+
+      dom.openAddModalBtn = document.getElementById('openAddModalBtn');
+      dom.versionCountBadge = document.getElementById('versionCountBadge');
+      dom.versionsGrid = document.getElementById('versionsGrid');
+      dom.emptyCustomState = document.getElementById('emptyCustomState');
+      dom.emptyAddVersionBtn = document.getElementById('emptyAddVersionBtn');
+
+      dom.versionModal = document.getElementById('versionModal');
+      dom.modalBackdrop = document.getElementById('modalBackdrop');
+      dom.modalTitle = document.getElementById('modalTitle');
+      dom.closeModalBtn = document.getElementById('closeModalBtn');
+      dom.versionForm = document.getElementById('versionForm');
+      dom.modalEmojiPicker = document.getElementById('modalEmojiPicker');
+      dom.modalTitleInput = document.getElementById('modalTitleInput');
+      dom.modalTagInput = document.getElementById('modalTagInput');
+      dom.modalSalutationInput = document.getElementById('modalSalutationInput');
+      dom.modalBodyInput = document.getElementById('modalBodyInput');
+      dom.modalClosingInput = document.getElementById('modalClosingInput');
+      dom.insertNameBtn = document.getElementById('insertNameBtn');
+      dom.insertSenderBtn = document.getElementById('insertSenderBtn');
+      dom.modalLivePreview = document.getElementById('modalLivePreview');
+      dom.modalErrorMsg = document.getElementById('modalErrorMsg');
+      dom.deleteVersionBtn = document.getElementById('deleteVersionBtn');
+      dom.cancelModalBtn = document.getElementById('cancelModalBtn');
+
+      dom.toast = document.getElementById('toast');
+      dom.toastText = document.getElementById('toastText');
+    }
+
+    // ==================== 5. 渲染畫面 ====================
+
+    // 更新即時小卡預覽與右側主題狀態
+    function renderPreviewCard(skipTextareaSync = false) {
+      const theme = THEMES[state.selectedThemeId] || THEMES.velvet;
+      const version = getActiveVersion();
+      if (!version) return;
+
+      // 套用小卡外觀色彩
+      dom.cardPreview.style.background = theme.background;
+      dom.cardPreview.style.color = theme.textColor;
+      dom.cardInnerBorder.style.borderColor = theme.borderColor;
+      dom.cardDivider.style.backgroundColor = theme.dividerColor;
+      dom.cardFooterBorder.style.borderColor = theme.footerBorder;
+      dom.cardBodyText.style.color = theme.bodyColor;
+      dom.cardIconContainer.innerHTML = getThemeIconSvg(theme.iconType, theme.accentColor);
+
+      // 套用文字內容
+      const salutation = renderSalutation(version);
+      const body = state.isCustomEditingPreview ? state.customPreviewText : renderBody(version);
+      const closing = renderClosing(version);
+
+      dom.cardSalutation.textContent = salutation;
+      dom.cardBodyText.textContent = body;
+      dom.cardSignature.textContent = closing;
+
+      // 更新版本標籤與編輯提示
+      dom.activeVersionBadge.textContent = state.isCustomEditingPreview
+        ? `${version.title}（已微調）`
+        : version.title;
+      dom.resetEditBtn.classList.toggle('hidden', !state.isCustomEditingPreview);
+      dom.editModeHint.classList.toggle('hidden', !state.isCustomEditingPreview);
+
+      if (!skipTextareaSync && dom.customEditArea) {
+        dom.customEditArea.value = body;
+      }
+
+      // 更新主題按鈕選中樣式
+      document.querySelectorAll('.theme-btn').forEach((btn) => {
+        const isActive = btn.dataset.theme === state.selectedThemeId;
+        btn.classList.toggle('border-amber-300', isActive);
+        btn.classList.toggle('bg-white/20', isActive);
+        btn.classList.toggle('ring-2', isActive);
+        btn.classList.toggle('ring-amber-300/35', isActive);
+        btn.classList.toggle('border-white/15', !isActive);
+        btn.classList.toggle('bg-white/5', !isActive);
+      });
+    }
+
+    // 更新篩選分頁與對應數量
+    function setActiveFilter(category) {
+      state.filterCategory = category;
+      document.querySelectorAll('.filter-tab').forEach((tab) => {
+        const active = tab.dataset.filter === category;
+        tab.classList.toggle('bg-amber-300', active);
+        tab.classList.toggle('text-emerald-950', active);
+        tab.classList.toggle('font-semibold', active);
+        tab.classList.toggle('bg-white/10', !active);
+        tab.classList.toggle('text-stone-100', !active);
+        tab.classList.toggle('font-medium', !active);
+      });
+    }
+
+    function updateFilterTabCounts() {
+      const counts = {
+        all: greetingVersions.length,
+        custom: greetingVersions.filter((v) => v.isCustom).length,
+        warm: greetingVersions.filter((v) => v.category === 'warm').length,
+        romantic: greetingVersions.filter((v) => v.category === 'romantic').length,
+        family: greetingVersions.filter((v) => v.category === 'family').length,
+        work: greetingVersions.filter((v) => v.category === 'work').length,
+        funny: greetingVersions.filter((v) => v.category === 'funny').length,
+        short: greetingVersions.filter((v) => v.category === 'short').length
+      };
+
+      Object.keys(counts).forEach((key) => {
+        const span = document.querySelector(`[data-count="${key}"]`);
+        if (span) span.textContent = counts[key];
+      });
+
+      if (dom.versionCountBadge) {
+        dom.versionCountBadge.textContent = `共 ${counts.all} 個版本`;
+      }
+    }
+
+    // 篩選目前分頁應顯示的版本
+    function getFilteredVersions() {
+      if (state.filterCategory === 'all') return greetingVersions;
+      if (state.filterCategory === 'custom') return greetingVersions.filter((v) => v.isCustom);
+      return greetingVersions.filter((v) => v.category === state.filterCategory);
+    }
+
+    // 建立單張祝福語版本卡片 DOM 結構
+    function createVersionCardElement(version) {
+      const isSelected = version.id === state.selectedVersionId;
+      const card = document.createElement('article');
+      card.dataset.versionId = version.id;
+      card.className = [
+        'rounded-3xl p-5 flex flex-col justify-between gap-4 border transition backdrop-blur-md',
+        isSelected
+          ? 'bg-emerald-900/55 border-amber-300/80 ring-2 ring-amber-300/25 shadow-xl'
+          : 'bg-white/8 hover:bg-white/12 border-white/15'
+      ].join(' ');
+
+      const badgeHtml = version.isCustom
+        ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-300/25 border border-amber-300/45 text-amber-200">自訂</span>'
+        : '';
+
+      const selectedHtml = isSelected
+        ? '<span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-300 text-emerald-950 shrink-0">預覽中</span>'
+        : '';
+
+      const tagHtml = version.tag
+        ? `<span class="text-[11px] text-emerald-200/75">${escapeHtml(version.tag)}</span>`
+        : '';
+
+      card.innerHTML = `
+        <div class="space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="text-2xl leading-none shrink-0" aria-hidden="true">${escapeHtml(version.emoji || '🎄')}</span>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <h3 class="text-base font-bold text-amber-50 truncate">${escapeHtml(version.title)}</h3>
+                  ${badgeHtml}
+                </div>
+                ${tagHtml}
+              </div>
+            </div>
+            ${selectedHtml}
+          </div>
+
+          <div class="rounded-2xl bg-black/25 border border-white/10 p-4 text-sm leading-relaxed text-stone-100/95 space-y-2 break-words">
+            <p class="js-card-salutation font-semibold text-amber-200"></p>
+            <p class="js-card-body whitespace-pre-line opacity-95"></p>
+            <p class="js-card-closing text-right text-xs text-emerald-200/85 pt-1"></p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            data-action="apply"
+            data-id="${escapeHtml(version.id)}"
+            class="flex-1 min-w-[110px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
+              isSelected
+                ? 'bg-amber-300 text-emerald-950 hover:bg-amber-200'
+                : 'bg-emerald-700/80 text-white hover:bg-emerald-600'
+            }"
+          >
+            ${isSelected ? '目前使用中' : '套用至小卡'}
+          </button>
+
+          <button
+            type="button"
+            data-action="copy"
+            data-id="${escapeHtml(version.id)}"
+            class="inline-flex items-center justify-center gap-1 px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-stone-100 text-xs sm:text-sm font-medium transition cursor-pointer"
+          >
+            複製
+          </button>
+
+          <button
+            type="button"
+            data-action="edit"
+            data-id="${escapeHtml(version.id)}"
+            class="inline-flex items-center justify-center gap-1 px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-amber-100 text-xs sm:text-sm font-medium transition cursor-pointer"
+          >
+            編輯
+          </button>
+        </div>
+      `;
+
+      // 使用 textContent 填入動態名字內容
+      card.querySelector('.js-card-salutation').textContent = renderSalutation(version);
+      card.querySelector('.js-card-body').textContent = renderBody(version);
+      card.querySelector('.js-card-closing').textContent = renderClosing(version);
+
+      return card;
+    }
+
+    // 完整重建祝福語清單
+    function initVersionsGrid() {
+      updateFilterTabCounts();
+      const list = getFilteredVersions();
+      dom.versionsGrid.innerHTML = '';
+
+      if (list.length === 0 && state.filterCategory === 'custom') {
+        dom.emptyCustomState.classList.remove('hidden');
+        dom.versionsGrid.classList.add('hidden');
+        return;
+      }
+
+      dom.emptyCustomState.classList.add('hidden');
+      dom.versionsGrid.classList.remove('hidden');
+
+      const fragment = document.createDocumentFragment();
+      list.forEach((v) => {
+        fragment.appendChild(createVersionCardElement(v));
+      });
+      dom.versionsGrid.appendChild(fragment);
+    }
+
+    // 僅更新現有卡片文字（輸入名字時效能更佳且不閃爍）
+    function updateVersionsGridTextOnly() {
+      const cards = dom.versionsGrid.querySelectorAll('[data-version-id]');
+      cards.forEach((card) => {
+        const version = greetingVersions.find((v) => v.id === card.dataset.versionId);
+        if (!version) return;
+        const salEl = card.querySelector('.js-card-salutation');
+        const bodyEl = card.querySelector('.js-card-body');
+        const closeEl = card.querySelector('.js-card-closing');
+        if (salEl) salEl.textContent = renderSalutation(version);
+        if (bodyEl) bodyEl.textContent = renderBody(version);
+        if (closeEl) closeEl.textContent = renderClosing(version);
+      });
+    }
+
+    // 套用選定版本
+    function selectVersion(versionId, shouldScroll = true) {
+      const found = greetingVersions.find((v) => v.id === versionId);
+      if (!found) return;
+      state.selectedVersionId = found.id;
+      state.isCustomEditingPreview = false;
+      state.customPreviewText = '';
+      saveState();
+      renderPreviewCard();
+      initVersionsGrid();
+
+      if (shouldScroll && dom.previewSection) {
+        dom.previewSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    // ==================== 6. 新增 / 編輯自訂版本彈窗 ====================
+
+    function renderModalEmojiPicker() {
+      dom.modalEmojiPicker.innerHTML = '';
+      MODAL_EMOJIS.forEach((emoji) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = emoji;
+        btn.setAttribute('aria-label', `選擇圖示 ${emoji}`);
+        const active = emoji === state.modalSelectedEmoji;
+        btn.className = [
+          'w-10 h-10 rounded-xl text-xl flex items-center justify-center border transition cursor-pointer',
+          active
+            ? 'bg-amber-300/30 border-amber-300 ring-2 ring-amber-300/30 scale-105'
+            : 'bg-white/5 hover:bg-white/15 border-white/15'
+        ].join(' ');
+        btn.addEventListener('click', () => {
+          state.modalSelectedEmoji = emoji;
+          renderModalEmojiPicker();
+        });
+        dom.modalEmojiPicker.appendChild(btn);
+      });
+    }
+
+    function updateModalLivePreview() {
+      const draftVersion = {
+        salutationTpl: dom.modalSalutationInput.value.trim() || '親愛的 {name}：',
+        bodyTpl: dom.modalBodyInput.value || '（請輸入祝福語內文）',
+        closingTpl: dom.modalClosingInput.value.trim() || '{sender} 敬祝',
+        defaultClosingNoSender: '祝 聖誕快樂'
+      };
+      dom.modalLivePreview.textContent = getFullVersionText(draftVersion);
+    }
+
+    function showModalError(msg) {
+      if (!msg) {
+        dom.modalErrorMsg.classList.add('hidden');
+        dom.modalErrorMsg.textContent = '';
+        return;
+      }
+      dom.modalErrorMsg.textContent = msg;
+      dom.modalErrorMsg.classList.remove('hidden');
+    }
+
+    function resetDeleteConfirmState() {
+      state.deleteConfirmPending = false;
+      dom.deleteVersionBtn.textContent = '刪除版本';
+      dom.deleteVersionBtn.classList.remove('bg-rose-600', 'text-white');
+      dom.deleteVersionBtn.classList.add('bg-rose-500/15', 'text-rose-200');
+    }
+
+    function openVersionModal(versionId = null) {
+      state.editingVersionId = versionId;
+      state.lastFocusedModalField = dom.modalBodyInput;
+      showModalError('');
+      resetDeleteConfirmState();
+
+      if (versionId) {
+        const target = greetingVersions.find((v) => v.id === versionId);
+        if (!target) return;
+        dom.modalTitle.textContent = target.isCustom ? '編輯自訂版本' : '編輯祝福版本';
+        state.modalSelectedEmoji = target.emoji || '🎄';
+        dom.modalTitleInput.value = target.title || '';
+        dom.modalTagInput.value = target.tag || '';
+        dom.modalSalutationInput.value = target.salutationTpl || '';
+        dom.modalBodyInput.value = target.bodyTpl || '';
+        dom.modalClosingInput.value = target.closingTpl || '';
+        // 僅自訂版本顯示刪除按鈕
+        dom.deleteVersionBtn.classList.toggle('hidden', !target.isCustom);
+      } else {
+        dom.modalTitle.textContent = '新增自訂祝福版本';
+        state.modalSelectedEmoji = '🎄';
+        dom.modalTitleInput.value = '';
+        dom.modalTagInput.value = '我的自訂';
+        dom.modalSalutationInput.value = '親愛的 {name}：';
+        dom.modalBodyInput.value = '';
+        dom.modalClosingInput.value = '{sender} 敬祝';
+        dom.deleteVersionBtn.classList.add('hidden');
+      }
+
+      renderModalEmojiPicker();
+      updateModalLivePreview();
+      dom.versionModal.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+
+      setTimeout(() => {
+        if (!versionId && dom.modalTitleInput) {
+          dom.modalTitleInput.focus();
+        } else if (dom.modalBodyInput) {
+          dom.modalBodyInput.focus();
+        }
+      }, 60);
+    }
+
+    function closeVersionModal() {
+      dom.versionModal.classList.add('hidden');
+      document.body.style.overflow = '';
+      state.editingVersionId = null;
+      resetDeleteConfirmState();
+      showModalError('');
+    }
+
+    function insertTokenIntoModalField(token) {
+      const target = state.lastFocusedModalField || dom.modalBodyInput;
+      if (!target) return;
+      const start = typeof target.selectionStart === 'number' ? target.selectionStart : target.value.length;
+      const end = typeof target.selectionEnd === 'number' ? target.selectionEnd : target.value.length;
+      const before = target.value.slice(0, start);
+      const after = target.value.slice(end);
+      target.value = before + token + after;
+      target.focus();
+      const nextPos = start + token.length;
+      try {
+        target.setSelectionRange(nextPos, nextPos);
+      } catch (_) {}
+      updateModalLivePreview();
+    }
+
+    function handleSaveVersion(event) {
+      event.preventDefault();
+      const title = dom.modalTitleInput.value.trim();
+      const tag = dom.modalTagInput.value.trim() || '我的自訂';
+      const salutationTpl = dom.modalSalutationInput.value.trim() || '親愛的 {name}：';
+      const bodyTpl = dom.modalBodyInput.value.trim();
+      const closingTpl = dom.modalClosingInput.value.trim() || '{sender} 敬祝';
+
+      if (!title) {
+        showModalError('請先輸入「版本名稱」，例如：給好朋友、聖誕告白。');
+        dom.modalTitleInput.focus();
+        return;
+      }
+
+      if (!bodyTpl) {
+        showModalError('請先輸入「祝福語內文」。');
+        dom.modalBodyInput.focus();
+        return;
+      }
+
+      let activeId = state.editingVersionId;
+      const isNewVersion = !activeId;
+
+      if (activeId) {
+        const target = greetingVersions.find((v) => v.id === activeId);
+        if (target) {
+          target.title = title;
+          target.tag = tag;
+          target.emoji = state.modalSelectedEmoji;
+          target.salutationTpl = salutationTpl;
+          target.bodyTpl = bodyTpl;
+          target.closingTpl = closingTpl;
+        }
+        showToast(`已更新「${title}」版本`);
+      } else {
+        activeId = `custom-${Date.now()}`;
+        greetingVersions.unshift({
+          id: activeId,
+          title,
+          tag,
+          category: 'custom',
+          emoji: state.modalSelectedEmoji,
+          isCustom: true,
+          salutationTpl,
+          bodyTpl,
+          closingTpl,
+          defaultClosingNoSender: '祝 聖誕快樂'
+        });
+        showToast(`已新增自訂版本「${title}」`);
+      }
+
+      // 若目前停留在其他內建分類，新增後自動切換至「我的自訂」方便立刻看見
+      if (isNewVersion && state.filterCategory !== 'all' && state.filterCategory !== 'custom') {
+        setActiveFilter('custom');
+      }
+
+      state.selectedVersionId = activeId;
+      state.isCustomEditingPreview = false;
+      state.customPreviewText = '';
+      saveState();
+      closeVersionModal();
+      initVersionsGrid();
+      renderPreviewCard();
+    }
+
+    // 兩段式點擊刪除（避免使用原生 confirm 彈窗）
+    function handleDeleteCustomVersion() {
+      if (!state.editingVersionId) return;
+      if (!state.deleteConfirmPending) {
+        state.deleteConfirmPending = true;
+        dom.deleteVersionBtn.textContent = '確定刪除？再點一次確認';
+        dom.deleteVersionBtn.classList.remove('bg-rose-500/15', 'text-rose-200');
+        dom.deleteVersionBtn.classList.add('bg-rose-600', 'text-white');
+        return;
+      }
+
+      const idx = greetingVersions.findIndex((v) => v.id === state.editingVersionId);
+      if (idx === -1) return;
+      const removedTitle = greetingVersions[idx].title;
+      greetingVersions.splice(idx, 1);
+
+      if (state.selectedVersionId === state.editingVersionId) {
+        state.selectedVersionId = greetingVersions[0] ? greetingVersions[0].id : '';
+        state.isCustomEditingPreview = false;
+        state.customPreviewText = '';
+      }
+
+      saveState();
+      closeVersionModal();
+      initVersionsGrid();
+      renderPreviewCard();
+      showToast(`已刪除「${removedTitle}」`);
+    }
+
+    // ==================== 7. 匯出高畫質 PNG 小卡 ====================
+
+    // 圓角矩形繪製（相容所有瀏覽器與 WebView）
+    function drawRoundedRectPath(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    // 支援中英文混排的自動換行文字繪製
+    function wrapTextLines(ctx, text, maxWidth) {
+      const paragraphs = String(text || '').split('\n');
+      const lines = [];
+      paragraphs.forEach((para) => {
+        if (!para) {
+          lines.push('');
+          return;
+        }
+        let current = '';
+        for (const ch of para) {
+          const testLine = current + ch;
+          if (ctx.measureText(testLine).width > maxWidth && current.length > 0) {
+            lines.push(current);
+            current = ch;
+          } else {
+            current = testLine;
+          }
+        }
+        if (current) lines.push(current);
+      });
+      return lines;
+    }
+
+    // 繪製匯出圖上的簡約節慶徽章
+    function drawCanvasEmblem(ctx, cx, cy, theme) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      if (theme.iconType === 'wreath') {
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 14;
+        ctx.beginPath();
+        ctx.arc(0, 4, 38, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = theme.accentColor;
+        ctx.lineWidth = 3;
+        ctx.setLineDash([6, 10]);
+        ctx.beginPath();
+        ctx.arc(0, 4, 38, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.moveTo(-18, -32);
+        ctx.lineTo(0, -18);
+        ctx.lineTo(18, -32);
+        ctx.lineTo(10, -10);
+        ctx.lineTo(0, -18);
+        ctx.lineTo(-10, -10);
+        ctx.closePath();
+        ctx.fill();
+      } else if (theme.iconType === 'star') {
+        ctx.fillStyle = '#b91c1c';
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const r = i % 2 === 0 ? 48 : 21;
+          const angle = (Math.PI / 5) * i - Math.PI / 2;
+          const px = Math.cos(angle) * r;
+          const py = Math.sin(angle) * r;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = theme.accentColor;
+        ctx.beginPath();
+        ctx.arc(0, 0, 12, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (theme.iconType === 'cocoa') {
+        ctx.fillStyle = '#991b1b';
+        ctx.strokeStyle = theme.accentColor;
+        ctx.lineWidth = 4;
+        drawRoundedRectPath(ctx, -32, -8, 60, 48, 12);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(28, 16, 14, -Math.PI / 2, Math.PI / 2);
+        ctx.stroke();
+        ctx.fillStyle = theme.accentColor;
+        drawRoundedRectPath(ctx, -38, 42, 76, 8, 4);
+        ctx.fill();
+      } else {
+        // 聖誕樹
+        ctx.fillStyle = theme.accentColor;
+        ctx.beginPath();
+        ctx.moveTo(0, -52);
+        ctx.lineTo(6, -38);
+        ctx.lineTo(20, -36);
+        ctx.lineTo(9, -26);
+        ctx.lineTo(12, -12);
+        ctx.lineTo(0, -20);
+        ctx.lineTo(-12, -12);
+        ctx.lineTo(-9, -26);
+        ctx.lineTo(-20, -36);
+        ctx.lineTo(-6, -38);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#0f766e';
+        ctx.strokeStyle = theme.accentColor;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(0, -22);
+        ctx.lineTo(-28, 12);
+        ctx.lineTo(-14, 12);
+        ctx.lineTo(-38, 40);
+        ctx.lineTo(38, 40);
+        ctx.lineTo(14, 12);
+        ctx.lineTo(28, 12);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(-10, 40, 20, 16);
+      }
+      ctx.restore();
+    }
+
+    function exportCardAsPng() {
+      try {
+        const theme = THEMES[state.selectedThemeId] || THEMES.velvet;
+        const version = getActiveVersion();
+        if (!version) return;
+
+        const width = 1080;
+        const height = 1350;
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+
+        // 1. 背景漸層
+        const grad = ctx.createLinearGradient(0, 0, width, height);
+        grad.addColorStop(0, theme.canvasStops[0]);
+        grad.addColorStop(0.55, theme.canvasStops[1]);
+        grad.addColorStop(1, theme.canvasStops[2]);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, width, height);
+
+        // 2. 柔和雪點背景裝飾
+        ctx.save();
+        for (let i = 0; i < 42; i++) {
+          const sx = (i * 197 + 41) % width;
+          const sy = (i * 271 + 83) % height;
+          const sr = (i % 3) + 2;
+          ctx.fillStyle = state.selectedThemeId === 'cream' ? 'rgba(139,30,36,0.06)' : 'rgba(255,255,255,0.08)';
+          ctx.beginPath();
+          ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // 3. 內框與四角星點
+        ctx.save();
+        ctx.strokeStyle = theme.borderColor;
+        ctx.lineWidth = 4;
+        drawRoundedRectPath(ctx, 56, 56, width - 112, height - 112, 42);
+        ctx.stroke();
+        ctx.fillStyle = theme.accentColor;
+        ctx.font = '32px serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('✦', 102, 104);
+        ctx.fillText('✦', width - 102, 104);
+        ctx.fillText('✦', 102, height - 104);
+        ctx.fillText('✦', width - 102, height - 104);
+        ctx.restore();
+
+        // 4. 頂部節慶徽章與 Merry Christmas 標題
+        drawCanvasEmblem(ctx, width / 2, 225, theme);
+
+        ctx.fillStyle = theme.textColor;
+        ctx.textAlign = 'center';
+        ctx.font = 'italic 600 54px "Playfair Display", "Noto Serif TC", Georgia, serif';
+        ctx.fillText('Merry Christmas', width / 2, 365);
+
+        ctx.fillStyle = theme.dividerColor;
+        drawRoundedRectPath(ctx, width / 2 - 70, 398, 140, 5, 3);
+        ctx.fill();
+
+        // 5. 稱呼與祝福內文
+        const leftX = 148;
+        const maxTextW = width - leftX * 2;
+        ctx.textAlign = 'left';
+        ctx.fillStyle = theme.textColor;
+        ctx.font = '700 48px "Noto Serif TC", "Noto Sans TC", sans-serif';
+        const salutationText = renderSalutation(version);
+        const salLines = wrapTextLines(ctx, salutationText, maxTextW);
+
+        const bodyText = state.isCustomEditingPreview ? state.customPreviewText : renderBody(version);
+        ctx.font = '400 40px "Noto Sans TC", sans-serif';
+        let bodyLines = wrapTextLines(ctx, bodyText, maxTextW);
+
+        // 若文字偏長，自動略微縮小字級避免超出邊界
+        let bodyFontSize = 40;
+        let lineHeight = 68;
+        const maxBodyAreaH = 540;
+        if (bodyLines.length * lineHeight > maxBodyAreaH) {
+          bodyFontSize = 33;
+          lineHeight = 56;
+          ctx.font = `400 ${bodyFontSize}px "Noto Sans TC", sans-serif`;
+          bodyLines = wrapTextLines(ctx, bodyText, maxTextW);
+        }
+
+        const totalContentH = salLines.length * 64 + 34 + bodyLines.length * lineHeight;
+        let cursorY = Math.max(500, 465 + (640 - totalContentH) / 2);
+
+        ctx.fillStyle = theme.textColor;
+        ctx.font = '700 48px "Noto Serif TC", "Noto Sans TC", sans-serif';
+        salLines.forEach((line) => {
+          ctx.fillText(line, leftX, cursorY);
+          cursorY += 64;
+        });
+
+        cursorY += 32;
+        ctx.fillStyle = theme.bodyColor;
+        ctx.font = `400 ${bodyFontSize}px "Noto Sans TC", sans-serif`;
+        bodyLines.forEach((line) => {
+          if (line === '') {
+            cursorY += Math.round(lineHeight * 0.55);
+          } else {
+            ctx.fillText(line, leftX, cursorY);
+            cursorY += lineHeight;
+          }
+        });
+
+        // 6. 底部細線、日期與署名
+        const footerY = height - 185;
+        ctx.strokeStyle = theme.footerBorder;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(leftX, footerY);
+        ctx.lineTo(width - leftX, footerY);
+        ctx.stroke();
+
+        ctx.fillStyle = theme.textColor;
+        ctx.globalAlpha = 0.78;
+        ctx.font = '500 28px "Inter", "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('DEC 25 · 2026', leftX, footerY + 62);
+
+        ctx.globalAlpha = 1;
+        ctx.font = '700 38px "Noto Serif TC", "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(renderClosing(version), width - leftX, footerY + 64);
+
+        // 下載圖檔
+        const safeFileName = (state.recipientName.trim() || 'christmas').replace(/[\\/:*?"<>|]/g, '_');
+        const link = document.createElement('a');
+        link.download = `聖誕小卡_${safeFileName}.png`;
+
+        if (typeof canvas.toBlob === 'function') {
+          canvas.toBlob((blob) => {
+            if (!blob) {
+              link.href = canvas.toDataURL('image/png');
+              document.body.appendChild(link);
+              link.click();
+              document.body.removeChild(link);
+              showToast('已開始下載聖誕小卡 PNG');
+              return;
+            }
+            const url = URL.createObjectURL(blob);
+            link.href = url;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+            showToast('已下載高畫質聖誕小卡 PNG');
+          }, 'image/png');
+        } else {
+          link.href = canvas.toDataURL('image/png');
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          showToast('已下載高畫質聖誕小卡 PNG');
+        }
+      } catch (err) {
+        console.error('匯出 PNG 失敗：', err);
+        showToast('產生圖片時發生錯誤，請稍後再試');
+      }
+    }
+
+    // ==================== 8. 背景飄雪動畫 ====================
+
+    let snowFlakes = [];
+    let snowCtx = null;
+    let snowWidth = 0;
+    let snowHeight = 0;
+
+    function resizeSnowCanvas() {
+      if (!dom.snowCanvas) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      snowWidth = window.innerWidth;
+      snowHeight = window.innerHeight;
+      dom.snowCanvas.width = snowWidth * dpr;
+      dom.snowCanvas.height = snowHeight * dpr;
+      dom.snowCanvas.style.width = `${snowWidth}px`;
+      dom.snowCanvas.style.height = `${snowHeight}px`;
+      snowCtx = dom.snowCanvas.getContext('2d');
+      snowCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const targetCount = Math.min(85, Math.max(32, Math.floor((snowWidth * snowHeight) / 19000)));
+      snowFlakes = Array.from({ length: targetCount }, () => ({
+        x: Math.random() * snowWidth,
+        y: Math.random() * snowHeight,
+        r: Math.random() * 2.6 + 1.1,
+        speedY: Math.random() * 0.85 + 0.35,
+        drift: Math.random() * 0.5 - 0.25,
+        angle: Math.random() * Math.PI * 2,
+        opacity: Math.random() * 0.5 + 0.25
+      }));
+    }
+
+    function animateSnow() {
+      if (snowCtx) {
+        snowCtx.clearRect(0, 0, snowWidth, snowHeight);
+        if (state.snowEnabled) {
+          snowFlakes.forEach((f) => {
+            f.y += f.speedY;
+            f.angle += 0.012;
+            f.x += f.drift + Math.sin(f.angle) * 0.35;
+
+            if (f.y > snowHeight + 8) {
+              f.y = -8;
+              f.x = Math.random() * snowWidth;
+            }
+            if (f.x > snowWidth + 8) f.x = -8;
+            if (f.x < -8) f.x = snowWidth + 8;
+
+            snowCtx.beginPath();
+            snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+            snowCtx.fillStyle = `rgba(255, 250, 240, ${f.opacity})`;
+            snowCtx.fill();
+          });
+        }
+      }
+      requestAnimationFrame(animateSnow);
+    }
+
+    function initSnow() {
+      if (!dom.snowCanvas) return;
+      resizeSnowCanvas();
+      window.addEventListener('resize', resizeSnowCanvas);
+      animateSnow();
+    }
+
+    // ==================== 9. 聖誕音樂盒旋律（內建 Web Audio 合成） ====================
+
+    let audioCtx = null;
+    let musicLoopTimer = null;
+    let melodyStep = 0;
+
+    // 經典溫馨聖誕旋律「We Wish You a Merry Christmas」音頻表 (Hz)
+    const MELODY_NOTES = [
+      [392.0, 0.42], [523.25, 0.42], [523.25, 0.22], [587.33, 0.22], [523.25, 0.22], [493.88, 0.22],
+      [440.0, 0.42], [440.0, 0.42], [440.0, 0.42], [587.33, 0.42], [587.33, 0.22], [659.25, 0.22],
+      [587.33, 0.22], [523.25, 0.22], [493.88, 0.42], [392.0, 0.42], [392.0, 0.42], [659.25, 0.42],
+      [659.25, 0.22], [698.46, 0.22], [659.25, 0.22], [587.33, 0.22], [523.25, 0.42], [440.0, 0.42],
+      [392.0, 0.22], [392.0, 0.22], [440.0, 0.42], [587.33, 0.42], [493.88, 0.42], [523.25, 0.85]
+    ];
+
+    function playChimeTone(freq, duration) {
+      if (!audioCtx || freq <= 0) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const overtone = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      overtone.type = 'triangle';
+      overtone.frequency.setValueAtTime(freq * 2, now);
+
+      const overtoneGain = audioCtx.createGain();
+      overtoneGain.gain.setValueAtTime(0.035, now);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.085, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + duration + 0.55);
+
+      osc.connect(gain);
+      overtone.connect(overtoneGain);
+      overtoneGain.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc.start(now);
+      overtone.start(now);
+      osc.stop(now + duration + 0.6);
+      overtone.stop(now + duration + 0.6);
+    }
+
+    function scheduleNextMusicNote() {
+      if (!state.musicPlaying) return;
+      const [freq, dur] = MELODY_NOTES[melodyStep % MELODY_NOTES.length];
+      playChimeTone(freq, dur);
+      melodyStep = (melodyStep + 1) % MELODY_NOTES.length;
+      musicLoopTimer = setTimeout(scheduleNextMusicNote, dur * 1000 + 80);
+    }
+
+    function toggleMusicBox() {
+      try {
+        if (!state.musicPlaying) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) {
+            showToast('目前裝置不支援音樂盒音效');
+            return;
+          }
+          if (!audioCtx) {
+            audioCtx = new AudioContextClass();
+          }
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+          state.musicPlaying = true;
+          dom.musicToggleBtn.setAttribute('aria-pressed', 'true');
+          dom.musicToggleBtn.classList.add('border-amber-300/60', 'bg-amber-300/20');
+          dom.musicToggleLabel.textContent = '音樂盒：開';
+          scheduleNextMusicNote();
+          showToast('已開啟溫柔聖誕音樂盒');
+        } else {
+          state.musicPlaying = false;
+          if (musicLoopTimer) clearTimeout(musicLoopTimer);
+          dom.musicToggleBtn.setAttribute('aria-pressed', 'false');
+          dom.musicToggleBtn.classList.remove('border-amber-300/60', 'bg-amber-300/20');
+          dom.musicToggleLabel.textContent = '音樂盒：關';
+          showToast('已暫停音樂盒');
+        }
+      } catch (err) {
+        console.error('音樂盒啟動失敗：', err);
+        showToast('音效播放受限，請再試一次');
+      }
+    }
+
+    // ==================== 10. 事件綁定與啟動 ====================
+
+    function syncClearButtons() {
+      dom.clearRecipientBtn.classList.toggle('hidden', dom.recipientInput.value.length === 0);
+      dom.clearSenderBtn.classList.toggle('hidden', dom.senderInput.value.length === 0);
+    }
+
+    function bindEvents() {
+      // 飄雪開關
+      dom.snowToggleBtn.addEventListener('click', () => {
+        state.snowEnabled = !state.snowEnabled;
+        dom.snowToggleBtn.setAttribute('aria-pressed', String(state.snowEnabled));
+        dom.snowToggleLabel.textContent = state.snowEnabled ? '飄雪：開' : '飄雪：關';
+      });
+
+      // 音樂盒開關
+      dom.musicToggleBtn.addEventListener('click', toggleMusicBox);
+
+      // 收件人輸入與清除
+      dom.recipientInput.addEventListener('input', (e) => {
+        state.recipientName = e.target.value;
+        syncClearButtons();
+        renderPreviewCard(state.isCustomEditingPreview);
+        updateVersionsGridTextOnly();
+      });
+
+      dom.clearRecipientBtn.addEventListener('click', () => {
+        state.recipientName = '';
+        dom.recipientInput.value = '';
+        syncClearButtons();
+        renderPreviewCard(state.isCustomEditingPreview);
+        updateVersionsGridTextOnly();
+        dom.recipientInput.focus();
+      });
+
+      // 署名輸入與清除
+      dom.senderInput.addEventListener('input', (e) => {
+        state.senderName = e.target.value;
+        syncClearButtons();
+        renderPreviewCard(state.isCustomEditingPreview);
+        updateVersionsGridTextOnly();
+      });
+
+      dom.clearSenderBtn.addEventListener('click', () => {
+        state.senderName = '';
+        dom.senderInput.value = '';
+        syncClearButtons();
+        renderPreviewCard(state.isCustomEditingPreview);
+        updateVersionsGridTextOnly();
+        dom.senderInput.focus();
+      });
+
+      // 主題配色按鈕
+      document.querySelectorAll('.theme-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.theme;
+          if (!THEMES[id]) return;
+          state.selectedThemeId = id;
+          saveState();
+          renderPreviewCard(true);
+        });
+      });
+
+      // 右側即時微調文字框
+      dom.customEditArea.addEventListener('input', (e) => {
+        state.isCustomEditingPreview = true;
+        state.customPreviewText = e.target.value;
+        renderPreviewCard(true);
+      });
+
+      dom.resetEditBtn.addEventListener('click', () => {
+        state.isCustomEditingPreview = false;
+        state.customPreviewText = '';
+        renderPreviewCard();
+        showToast('已還原為該版本預設文字');
+      });
+
+      // 下載 PNG 與複製文字
+      dom.downloadCardBtn.addEventListener('click', exportCardAsPng);
+
+      dom.copyCurrentBtn.addEventListener('click', () => {
+        const version = getActiveVersion();
+        if (!version) return;
+        const overrideBody = state.isCustomEditingPreview ? state.customPreviewText : null;
+        copyTextToClipboard(getFullVersionText(version, overrideBody), '已複製目前小卡文字');
+      });
+
+      // 分類篩選標籤
+      document.querySelectorAll('.filter-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          setActiveFilter(tab.dataset.filter);
+          initVersionsGrid();
+        });
+      });
+
+      // 清單卡片事件代理（套用 / 複製 / 編輯）
+      dom.versionsGrid.addEventListener('click', (e) => {
+        const actionBtn = e.target.closest('button[data-action]');
+        if (!actionBtn) return;
+        const action = actionBtn.dataset.action;
+        const id = actionBtn.dataset.id;
+        const version = greetingVersions.find((v) => v.id === id);
+        if (!version) return;
+
+        if (action === 'apply') {
+          selectVersion(id, true);
+          showToast(`已套用「${version.title}」`);
+        } else if (action === 'copy') {
+          copyTextToClipboard(getFullVersionText(version), `已複製「${version.title}」文字`);
+        } else if (action === 'edit') {
+          openVersionModal(id);
+        }
+      });
+
+      // 開啟新增彈窗按鈕
+      dom.openAddModalBtn.addEventListener('click', () => openVersionModal(null));
+      dom.emptyAddVersionBtn.addEventListener('click', () => openVersionModal(null));
+
+      // 關閉彈窗事件
+      dom.closeModalBtn.addEventListener('click', closeVersionModal);
+      dom.cancelModalBtn.addEventListener('click', closeVersionModal);
+      dom.modalBackdrop.addEventListener('click', closeVersionModal);
+
+      // 追蹤彈窗目前焦點欄位並支援即時預覽
+      [dom.modalSalutationInput, dom.modalBodyInput, dom.modalClosingInput].forEach((inputEl) => {
+        inputEl.addEventListener('focus', () => {
+          state.lastFocusedModalField = inputEl;
+        });
+        inputEl.addEventListener('input', updateModalLivePreview);
+      });
+
+      dom.insertNameBtn.addEventListener('click', () => insertTokenIntoModalField('{name}'));
+      dom.insertSenderBtn.addEventListener('click', () => insertTokenIntoModalField('{sender}'));
+
+      // 儲存與刪除版本
+      dom.versionForm.addEventListener('submit', handleSaveVersion);
+      dom.deleteVersionBtn.addEventListener('click', handleDeleteCustomVersion);
+
+      // ESC 關閉彈窗
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !dom.versionModal.classList.contains('hidden')) {
+          closeVersionModal();
+        }
+      });
+    }
+
+    // 啟動初始化
+    function initApp() {
+      cacheDom();
+      loadSavedState();
+      setActiveFilter('all');
+      syncClearButtons();
+      renderPreviewCard();
+      initVersionsGrid();
+      bindEvents();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+
+    if (document.readyState === 'complete') {
+      initSnow();
+    } else {
+      window.addEventListener('load', initSnow);
+    }
+  </script>
+</body>
+</html>
