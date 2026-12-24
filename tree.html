@@ -544,8 +544,7 @@
       ctx.fillRect(0, 0, W, H);
 
       const cam = clamp01(o.cam);
-      const baseAl = ((90 - 78 * cam) * Math.PI) / 180;
-      const al = baseAl + (o.pitchOffset || 0) * cam;
+      const al = ((90 - 78 * cam) * Math.PI) / 180;
       const sa = Math.sin(al), ca = Math.cos(al);
       const cy = Math.cos(o.yaw), sy = Math.sin(o.yaw);
 
@@ -827,7 +826,6 @@
     const anim = {
       p: 0,
       yaw: 0,
-      pitchOffset: 0,
       build: reduceMotion ? 1 : 0,
       grow: state.tree ? (reduceMotion ? 1 : 0) : 0,
     };
@@ -852,9 +850,7 @@
       const dy = e.clientY - startY;
       if (Math.abs(dx) > 3 || Math.abs(dy) > 3) hasMoved = true;
       anim.yaw += dx * 0.008;
-      anim.pitchOffset -= dy * 0.008;
-      // 限制上下旋轉的角度，避免把樹整個翻過來
-      anim.pitchOffset = Math.max(-0.2, Math.min(anim.pitchOffset, 1.35));
+      // 移除了 pitchOffset，限制為僅能左右旋轉
       startX = e.clientX;
       startY = e.clientY;
     });
@@ -879,8 +875,7 @@
       const dy = e.touches[0].clientY - startY;
       if (Math.abs(dx) > 3 || Math.abs(dy) > 3) hasMoved = true;
       anim.yaw += dx * 0.008;
-      anim.pitchOffset -= dy * 0.008;
-      anim.pitchOffset = Math.max(-0.2, Math.min(anim.pitchOffset, 1.35));
+      // 移除了 pitchOffset，限制為僅能左右旋轉
       startX = e.touches[0].clientX;
       startY = e.touches[0].clientY;
     }, { passive: true });
@@ -1084,8 +1079,7 @@
       else {
         anim.yaw = ((((anim.yaw + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
         anim.yaw += (0 - anim.yaw) * Math.min(1, dt * 4.5);
-        anim.pitchOffset += (0 - anim.pitchOffset) * Math.min(1, dt * 4.5);
-        if (anim.p < 0.02) { anim.yaw = 0; anim.pitchOffset = 0; }
+        if (anim.p < 0.02) { anim.yaw = 0; }
       }
 
       if (!reduceMotion) {
@@ -1101,7 +1095,6 @@
       draw(f.ctx, f.w, f.h, getCloud(toQRText(state.link), currentStyle()), {
         cam: easeInOut(Math.max(0, Math.min(1, anim.p))),
         yaw: anim.yaw,
-        pitchOffset: anim.pitchOffset,
         time: reduceMotion ? 0 : (now - t0) / 1000,
         build: anim.build,
         grow: anim.grow,
