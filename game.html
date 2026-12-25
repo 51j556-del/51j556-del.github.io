@@ -1,0 +1,2076 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>山谷漫遊 · 3D 開放世界探索框架</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23213545'/%3E%3Cpath d='M8 46L26 18l11 16 7-10 12 22z' fill='%235d8242'/%3E%3Cpath d='M26 18l-6 9 6-2 6 2z' fill='%23eef3f6'/%3E%3Cpath d='M6 48c14-4 28 4 52 0v8H6z' fill='%233eaab0'/%3E%3C/svg%3E" />
+  <meta name="description" content="使用 Three.js 與 Cannon.js 打造的單檔 3D 開放世界探索遊戲基礎框架，包含程序化山脈、流動河流、碰撞石頭、第三人稱平滑跟隨視角與自然日照。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+
+  <!-- Three.js 與 Cannon.js 物理引擎 (UMD 版本，直接雙擊本機 HTML 也能穩定載入) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/cannon.js/0.6.2/cannon.min.js"></script>
+
+  <style>
+    :root {
+      --glass-bg: rgba(16, 22, 26, 0.56);
+      --glass-bg-hover: rgba(24, 34, 40, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.16);
+      --text-main: #f4f6f3;
+      --text-dim: rgba(244, 246, 243, 0.74);
+      --accent: #e7b86f;
+      --accent-dark: #201a11;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1b2832;
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+      color: var(--text-main);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      cursor: grab;
+    }
+
+    #game-canvas.locked {
+      cursor: none;
+    }
+
+    #game-canvas.dragging {
+      cursor: grabbing;
+    }
+
+    /* 啟動標題覆蓋層 */
+    #intro-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(180deg, rgba(16, 26, 34, 0.34) 0%, rgba(16, 26, 34, 0.58) 100%);
+      backdrop-filter: blur(4px);
+      z-index: 20;
+      transition: opacity 0.4s ease, visibility 0.4s ease;
+    }
+
+    #intro-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .intro-card {
+      width: min(92vw, 440px);
+      padding: 34px 30px 28px;
+      border-radius: 18px;
+      background: rgba(17, 25, 30, 0.74);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(18px);
+      text-align: center;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.42);
+    }
+
+    .intro-eyebrow {
+      font-size: 12px;
+      letter-spacing: 0.22em;
+      color: var(--accent);
+      margin-bottom: 10px;
+      font-weight: 500;
+    }
+
+    .intro-card h1 {
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      margin-bottom: 10px;
+      color: #ffffff;
+    }
+
+    .intro-desc {
+      font-size: 14px;
+      line-height: 1.7;
+      color: var(--text-dim);
+      margin-bottom: 22px;
+    }
+
+    .controls-summary {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px 12px;
+      text-align: left;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      margin-bottom: 22px;
+      font-size: 12.5px;
+      color: var(--text-dim);
+    }
+
+    .controls-summary div {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    kbd {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    #start-btn {
+      width: 100%;
+      padding: 13px 20px;
+      border: none;
+      border-radius: 12px;
+      background: var(--accent);
+      color: var(--accent-dark);
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.15s ease;
+      box-shadow: 0 10px 26px rgba(231, 184, 111, 0.28);
+    }
+
+    #start-btn:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+
+    #start-btn:active {
+      transform: translateY(1px);
+    }
+
+    /* HUD 層 */
+    .hud {
+      position: fixed;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .hud-chip {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(12px);
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    }
+
+    /* 左上：羅盤與座標 */
+    #hud-top-left {
+      top: 16px;
+      left: 16px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .compass-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    #hud-dir {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 1;
+    }
+
+    #hud-deg {
+      font-size: 10px;
+      color: var(--text-dim);
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+    }
+
+    .telemetry {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .telemetry .coords {
+      color: var(--text-main);
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+
+    .telemetry .status {
+      color: var(--text-dim);
+      font-size: 11px;
+    }
+
+    /* 右上：光照時段切換與重置 */
+    #hud-top-right {
+      top: 16px;
+      right: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .time-group {
+      display: flex;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .hud-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-dim);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .hud-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+    }
+
+    .hud-btn.active {
+      background: rgba(231, 184, 111, 0.24);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    #reset-btn {
+      padding: 9px 12px;
+      color: var(--text-main);
+    }
+
+    #reset-btn:hover {
+      background: var(--glass-bg-hover);
+    }
+
+    /* 左下：精簡操作提示 */
+    #hud-bottom-left {
+      bottom: 16px;
+      left: 16px;
+      padding: 8px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    #hud-bottom-left span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* 右下：圓形小地圖 */
+    #hud-minimap {
+      bottom: 16px;
+      right: 16px;
+      width: 132px;
+      height: 132px;
+      border-radius: 50%;
+      overflow: hidden;
+      padding: 0;
+      border: 2px solid rgba(255, 255, 255, 0.24);
+    }
+
+    #minimap-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* 中央上方微提示：滑鼠控制模式 */
+    #mode-toast {
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 6px 14px;
+      font-size: 12px;
+      color: var(--text-main);
+      border-radius: 999px;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      white-space: nowrap;
+    }
+
+    #mode-toast.visible {
+      opacity: 1;
+    }
+
+    /* 載入失敗錯誤提示 */
+    #error-banner {
+      position: fixed;
+      inset: 20px;
+      margin: auto;
+      max-width: 460px;
+      height: fit-content;
+      padding: 20px;
+      border-radius: 14px;
+      background: rgba(64, 18, 18, 0.92);
+      border: 1px solid rgba(255, 160, 160, 0.35);
+      color: #ffecec;
+      font-size: 14px;
+      line-height: 1.6;
+      z-index: 50;
+      display: none;
+    }
+
+    @media (max-width: 680px) {
+      #hud-bottom-left {
+        display: none;
+      }
+      #hud-minimap {
+        width: 98px;
+        height: 98px;
+      }
+      #hud-top-left {
+        padding: 8px 10px;
+        gap: 10px;
+      }
+      .hud-btn {
+        padding: 5px 8px;
+        font-size: 11px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- 啟動畫面 -->
+  <div id="intro-overlay">
+    <div class="intro-card">
+      <div class="intro-eyebrow">OPEN WORLD PROTOTYPE</div>
+      <h1>山谷漫遊</h1>
+      <p class="intro-desc">
+        在由程序化地形、高山、蜿蜒河流與巨石構成的自然山谷中自由探索。<br />
+        基於 Three.js 渲染與 Cannon.js 物理碰撞。
+      </p>
+      <div class="controls-summary">
+        <div><kbd>WASD</kbd> 前後左右移動</div>
+        <div><kbd>Shift</kbd> 加速奔跑</div>
+        <div><kbd>Space</kbd> 跳躍</div>
+        <div><kbd>滑鼠</kbd> 轉動視角</div>
+        <div><kbd>滾輪</kbd> 鏡頭遠近</div>
+        <div><kbd>R</kbd> 回到起點</div>
+      </div>
+      <button id="start-btn" type="button">開始探索</button>
+    </div>
+  </div>
+
+  <!-- 遊戲 HUD -->
+  <div id="hud-top-left" class="hud hud-chip">
+    <div class="compass-badge">
+      <span id="hud-dir">N</span>
+      <span id="hud-deg">0°</span>
+    </div>
+    <div class="telemetry">
+      <div class="coords" id="hud-coords">X 0 · Z 34 · 海拔 2.5m</div>
+      <div class="status" id="hud-status">草地漫步</div>
+    </div>
+  </div>
+
+  <div id="hud-top-right" class="hud">
+    <div class="hud-chip time-group" role="group" aria-label="自然光照時段">
+      <button class="hud-btn" data-time="morning" type="button">晨光</button>
+      <button class="hud-btn active" data-time="noon" type="button">晴午</button>
+      <button class="hud-btn" data-time="sunset" type="button">暮色</button>
+    </div>
+    <button id="reset-btn" class="hud-chip hud-btn" type="button" title="重置到起點 (R)">↺ 重置</button>
+  </div>
+
+  <div id="mode-toast" class="hud hud-chip">點擊畫面鎖定滑鼠視角（或直接拖曳旋轉鏡頭）</div>
+
+  <div id="hud-bottom-left" class="hud hud-chip">
+    <span><kbd>WASD</kbd> 移動</span>
+    <span><kbd>Shift</kbd> 奔跑</span>
+    <span><kbd>Space</kbd> 跳躍</span>
+    <span><kbd>滑鼠</kbd> 視角 / 滾輪縮放</span>
+    <span><kbd>R</kbd> 重置</span>
+  </div>
+
+  <div id="hud-minimap" class="hud hud-chip">
+    <canvas id="minimap-canvas" width="264" height="264"></canvas>
+  </div>
+
+  <div id="error-banner"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const errorBanner = document.getElementById("error-banner");
+      if (typeof THREE === "undefined" || typeof CANNON === "undefined") {
+        errorBanner.style.display = "block";
+        errorBanner.innerHTML =
+          "<strong>無法載入 3D 或物理引擎腳本。</strong><br>" +
+          "請確認網路連線正常，並可存取 <code>cdnjs.cloudflare.com</code> 後重新整理頁面。";
+        return;
+      }
+
+      /* =====================================================================
+       * 1. 世界常數與可調整參數
+       * ===================================================================== */
+      const WORLD_SIZE = 240;                  // 地形邊長 (公尺)
+      const HALF_SIZE = WORLD_SIZE / 2;        // 120m
+      const SEGMENTS = 96;                     // 高度場網格細分數 (97x97 頂點)
+      const ELEMENT_SIZE = WORLD_SIZE / SEGMENTS; // 每格 2.5m
+      const BOUNDARY_LIMIT = HALF_SIZE - 9;    // 物理空氣牆邊界 (111m)
+      const WATER_LEVEL = -1.35;               // 河流水面基準高度
+
+      const PLAYER_RADIUS = 0.56;              // 主角碰撞球半徑
+      const PLAYER_MASS = 70;
+      const WALK_SPEED = 7.6;
+      const RUN_SPEED = 13.0;
+      const WADE_FACTOR = 0.62;                // 涉水減速倍率
+      const JUMP_SPEED = 10.6;
+      const GRAVITY = -25;
+      const SPAWN_POS = { x: -12, z: 22 };     // 主角初始位置（西岸草地，眺望河流、木橋與雪峰）
+
+      /* 固定種子的偽隨機產生器，確保每次開啟地形與佈置一致 */
+      function createRng(seed) {
+        let s = seed >>> 0;
+        return () => {
+          s = (s * 1664525 + 1013904223) >>> 0;
+          return s / 4294967296;
+        };
+      }
+
+      /* =====================================================================
+       * 2. 程序化雜訊、河流曲線與地形高度函數
+       *    (渲染網格、物理 Heightfield、石頭擺放、攝影機避讓皆共用此唯一來源)
+       * ===================================================================== */
+      function hash2(ix, iz) {
+        const n = Math.sin(ix * 127.1 + iz * 311.7) * 43758.5453123;
+        return n - Math.floor(n);
+      }
+
+      function smoothstep(edge0, edge1, x) {
+        const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+        return t * t * (3 - 2 * t);
+      }
+
+      function valueNoise2D(x, z) {
+        const ix = Math.floor(x);
+        const iz = Math.floor(z);
+        const fx = x - ix;
+        const fz = z - iz;
+        const ux = fx * fx * (3 - 2 * fx);
+        const uz = fz * fz * (3 - 2 * fz);
+        const a = hash2(ix, iz);
+        const b = hash2(ix + 1, iz);
+        const c = hash2(ix, iz + 1);
+        const d = hash2(ix + 1, iz + 1);
+        return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
+      }
+
+      function fbm(x, z, octaves = 4) {
+        let sum = 0;
+        let amp = 0.5;
+        let freq = 1;
+        let norm = 0;
+        for (let i = 0; i < octaves; i++) {
+          sum += valueNoise2D(x * freq, z * freq) * amp;
+          norm += amp;
+          amp *= 0.5;
+          freq *= 2.02;
+        }
+        return sum / norm;
+      }
+
+      function ridgedFbm(x, z, octaves = 3) {
+        let sum = 0;
+        let amp = 0.5;
+        let freq = 1;
+        let norm = 0;
+        for (let i = 0; i < octaves; i++) {
+          const n = 1.0 - Math.abs(valueNoise2D(x * freq, z * freq) * 2.0 - 1.0);
+          sum += n * n * amp;
+          norm += amp;
+          amp *= 0.5;
+          freq *= 2.1;
+        }
+        return sum / norm;
+      }
+
+      /* 蜿蜒河流中心線與河寬 */
+      function riverCenterX(z) {
+        return 26 * Math.sin(z * 0.025) + 9.5 * Math.cos(z * 0.054 + 0.5);
+      }
+
+      function riverHalfWidth(z) {
+        return 9.2 + 2.2 * Math.sin(z * 0.043 + 1.2);
+      }
+
+      function riverDistance(x, z) {
+        return Math.abs(x - riverCenterX(z));
+      }
+
+      /* 山峰定義：營造四周環山、北方雪峰聳立的開闊山谷 */
+      const MOUNTAIN_PEAKS = [
+        { x: -56, z: -60, r: 44, h: 38 }, // 西北主雪峰
+        { x: 58, z: -62, r: 42, h: 34 },  // 東北高山
+        { x: 0, z: -86, r: 38, h: 27 },   // 北方隘口後側山脊
+        { x: -88, z: 8, r: 36, h: 26 },   // 西側山脈
+        { x: 86, z: 16, r: 38, h: 24 },   // 東側山脈
+        { x: -64, z: 76, r: 36, h: 20 },  // 西南丘陵
+        { x: 66, z: 80, r: 38, h: 21 },   // 東南丘陵
+        { x: -32, z: -26, r: 22, h: 10 }, // 近景山丘（增加縱深）
+        { x: 38, z: 24, r: 24, h: 9 }     // 東中段緩坡
+      ];
+
+      function getTerrainHeight(x, z) {
+        // 基礎草原起伏
+        const base = (fbm(x * 0.018 + 3.1, z * 0.018 + 7.4, 4) - 0.35) * 7.2 + 2.2;
+        let h = base;
+
+        // 疊加山峰與山脊細節
+        for (let i = 0; i < MOUNTAIN_PEAKS.length; i++) {
+          const p = MOUNTAIN_PEAKS[i];
+          const dx = x - p.x;
+          const dz = z - p.z;
+          const d2 = dx * dx + dz * dz;
+          const r2 = p.r * p.r;
+          if (d2 < r2 * 2.2) {
+            const falloff = Math.exp(-d2 / (r2 * 0.48));
+            const ridge = ridgedFbm(x * 0.045 + i * 2.3, z * 0.045 - i * 1.7, 3);
+            h += p.h * falloff * (0.68 + 0.56 * ridge);
+          }
+        }
+
+        // 外圍自然盆地山緣（讓邊界視覺合理，但留出河流南北進出口）
+        const edgeDist = Math.max(Math.abs(x), Math.abs(z));
+        const rimT = smoothstep(HALF_SIZE - 26, HALF_SIZE, edgeDist);
+        h += rimT * 14.0 * (0.7 + 0.5 * fbm(x * 0.05, z * 0.05, 2));
+
+        // 出生點附近稍微平坦化，提供良好初始視野
+        const sdx = x - SPAWN_POS.x;
+        const sdz = z - SPAWN_POS.z;
+        const spawnFlatten = 1.0 - smoothstep(4.5, 18, Math.hypot(sdx, sdz));
+        h = h * (1 - spawnFlatten * 0.68) + 2.1 * (spawnFlatten * 0.68);
+
+        // 雕刻蜿蜒河谷與河床
+        const rx = riverDistance(x, z);
+        const halfW = riverHalfWidth(z);
+        const bankOuter = halfW + 13.5;
+        if (rx < bankOuter) {
+          // 河床中心平滑下凹到 WATER_LEVEL - 1.15（約至主角腰部，涉水時不會整個人沒頂）
+          const bedBlend = 1.0 - smoothstep(halfW * 0.35, halfW + 3.2, rx);
+          const bankBlend = 1.0 - smoothstep(halfW + 1.5, bankOuter, rx);
+          const bedNoise = (fbm(x * 0.11, z * 0.11, 2) - 0.5) * 0.28;
+          const bedHeight = WATER_LEVEL - 1.15 + bedNoise;
+
+          // 岸邊先緩降至接近水面，再沉入河床
+          h = h * (1 - bankBlend * 0.72) + (WATER_LEVEL + 1.45) * (bankBlend * 0.72);
+          h = h * (1 - bedBlend) + bedHeight * bedBlend;
+        }
+
+        return h;
+      }
+
+      /* 計算地形表面法向量（用於陡坡著色與移動貼地判斷） */
+      function getTerrainNormal(x, z) {
+        const eps = 0.7;
+        const hL = getTerrainHeight(x - eps, z);
+        const hR = getTerrainHeight(x + eps, z);
+        const hD = getTerrainHeight(x, z - eps);
+        const hU = getTerrainHeight(x, z + eps);
+        return new THREE.Vector3(hL - hR, 2 * eps, hD - hU).normalize();
+      }
+
+      /* =====================================================================
+       * 3. 場景、相機與渲染器初始化
+       * ===================================================================== */
+      const canvas = document.getElementById("game-canvas");
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.06;
+
+      const scene = new THREE.Scene();
+      const fog = new THREE.FogExp2(0xc6deeb, 0.0034);
+      scene.fog = fog;
+
+      const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.25, 520);
+
+      /* =====================================================================
+       * 4. 自然光照與程序化天空穹頂
+       * ===================================================================== */
+      const LIGHTING_PRESETS = {
+        morning: {
+          topColor: 0x3b78b8,
+          horizonColor: 0xf4cfa8,
+          fogColor: 0xe6cdb6,
+          fogDensity: 0.0040,
+          sunDir: new THREE.Vector3(0.75, 0.34, -0.56).normalize(),
+          sunColor: 0xffd2a1,
+          sunIntensity: 1.55,
+          hemiSky: 0x9fc6f0,
+          hemiGround: 0x5c523e,
+          hemiIntensity: 0.72,
+          rimColor: 0x89b4e5,
+          rimIntensity: 0.28,
+          waterShallow: 0x4ca9a6,
+          waterDeep: 0x20546e,
+          exposure: 1.04
+        },
+        noon: {
+          topColor: 0x2a6fb8,
+          horizonColor: 0xcbe3f0,
+          fogColor: 0xc6deeb,
+          fogDensity: 0.0034,
+          sunDir: new THREE.Vector3(0.48, 0.78, -0.40).normalize(),
+          sunColor: 0xfff7e6,
+          sunIntensity: 1.65,
+          hemiSky: 0xbadbff,
+          hemiGround: 0x5a6b47,
+          hemiIntensity: 0.80,
+          rimColor: 0x9ec4e8,
+          rimIntensity: 0.26,
+          waterShallow: 0x3eaab0,
+          waterDeep: 0x164e70,
+          exposure: 1.05
+        },
+        sunset: {
+          topColor: 0x253863,
+          horizonColor: 0xee8e5c,
+          fogColor: 0xd0896b,
+          fogDensity: 0.0046,
+          sunDir: new THREE.Vector3(-0.78, 0.22, -0.58).normalize(),
+          sunColor: 0xffa060,
+          sunIntensity: 1.50,
+          hemiSky: 0x7a7ca8,
+          hemiGround: 0x47352c,
+          hemiIntensity: 0.62,
+          rimColor: 0xffc090,
+          rimIntensity: 0.30,
+          waterShallow: 0x4e8c94,
+          waterDeep: 0x1c3152,
+          exposure: 1.02
+        }
+      };
+
+      const skyGeo = new THREE.SphereGeometry(420, 32, 20);
+      const skyMat = new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        depthWrite: false,
+        uniforms: {
+          uTopColor: { value: new THREE.Color(LIGHTING_PRESETS.noon.topColor) },
+          uHorizonColor: { value: new THREE.Color(LIGHTING_PRESETS.noon.horizonColor) },
+          uSunDir: { value: LIGHTING_PRESETS.noon.sunDir.clone() },
+          uSunColor: { value: new THREE.Color(LIGHTING_PRESETS.noon.sunColor) }
+        },
+        vertexShader: `
+          varying vec3 vWorldDir;
+          void main() {
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vWorldDir = normalize(position);
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uTopColor;
+          uniform vec3 uHorizonColor;
+          uniform vec3 uSunDir;
+          uniform vec3 uSunColor;
+          varying vec3 vWorldDir;
+          void main() {
+            vec3 dir = normalize(vWorldDir);
+            float h = clamp(dir.y, 0.0, 1.0);
+            vec3 col = mix(uHorizonColor, uTopColor, pow(h, 0.58));
+            float sunAmt = max(dot(dir, normalize(uSunDir)), 0.0);
+            // 太陽光暈與清晰日輪
+            col += uSunColor * pow(sunAmt, 12.0) * 0.28;
+            col += mix(uSunColor, vec3(1.0), 0.55) * smoothstep(0.9965, 0.999, sunAmt) * 1.15;
+            // 地平線微暗以銜接地形
+            col = mix(uHorizonColor * 0.85, col, smoothstep(-0.15, 0.04, dir.y));
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `
+      });
+      const skyDome = new THREE.Mesh(skyGeo, skyMat);
+      scene.add(skyDome);
+
+      const hemiLight = new THREE.HemisphereLight(0xbadbff, 0x5a6b47, 0.8);
+      scene.add(hemiLight);
+
+      const sunLight = new THREE.DirectionalLight(0xfff7e6, 1.65);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.set(2048, 2048);
+      sunLight.shadow.camera.near = 10;
+      sunLight.shadow.camera.far = 220;
+      const SHADOW_RANGE = 48;
+      sunLight.shadow.camera.left = -SHADOW_RANGE;
+      sunLight.shadow.camera.right = SHADOW_RANGE;
+      sunLight.shadow.camera.top = SHADOW_RANGE;
+      sunLight.shadow.camera.bottom = -SHADOW_RANGE;
+      sunLight.shadow.bias = -0.0005;
+      sunLight.shadow.normalBias = 0.04;
+      scene.add(sunLight);
+      scene.add(sunLight.target);
+
+      const rimLight = new THREE.DirectionalLight(0x9ec4e8, 0.26);
+      rimLight.position.set(-40, 28, 50);
+      scene.add(rimLight);
+
+      let activePreset = LIGHTING_PRESETS.noon;
+      const waterUniforms = {
+        uTime: { value: 0 },
+        uSunDir: { value: activePreset.sunDir.clone() },
+        uSunColor: { value: new THREE.Color(activePreset.sunColor) },
+        uShallowColor: { value: new THREE.Color(activePreset.waterShallow) },
+        uDeepColor: { value: new THREE.Color(activePreset.waterDeep) },
+        uFogColor: { value: new THREE.Color(activePreset.fogColor) },
+        uFogDensity: { value: activePreset.fogDensity }
+      };
+
+      function applyLightingPreset(name) {
+        const p = LIGHTING_PRESETS[name] || LIGHTING_PRESETS.noon;
+        activePreset = p;
+        skyMat.uniforms.uTopColor.value.setHex(p.topColor);
+        skyMat.uniforms.uHorizonColor.value.setHex(p.horizonColor);
+        skyMat.uniforms.uSunDir.value.copy(p.sunDir);
+        skyMat.uniforms.uSunColor.value.setHex(p.sunColor);
+
+        fog.color.setHex(p.fogColor);
+        fog.density = p.fogDensity;
+
+        sunLight.color.setHex(p.sunColor);
+        sunLight.intensity = p.sunIntensity;
+        hemiLight.color.setHex(p.hemiSky);
+        hemiLight.groundColor.setHex(p.hemiGround);
+        hemiLight.intensity = p.hemiIntensity;
+        rimLight.color.setHex(p.rimColor);
+        rimLight.intensity = p.rimIntensity;
+
+        waterUniforms.uSunDir.value.copy(p.sunDir);
+        waterUniforms.uSunColor.value.setHex(p.sunColor);
+        waterUniforms.uShallowColor.value.setHex(p.waterShallow);
+        waterUniforms.uDeepColor.value.setHex(p.waterDeep);
+        waterUniforms.uFogColor.value.setHex(p.fogColor);
+        waterUniforms.uFogDensity.value = p.fogDensity;
+
+        renderer.toneMappingExposure = p.exposure;
+      }
+
+      /* 漂浮雲朵（低多邊形柔軟雲團） */
+      const clouds = [];
+      const cloudMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        roughness: 1,
+        metalness: 0,
+        transparent: true,
+        opacity: 0.86
+      });
+      const cloudRng = createRng(90421);
+      for (let i = 0; i < 16; i++) {
+        const g = new THREE.Group();
+        const puffs = 3 + Math.floor(cloudRng() * 4);
+        for (let j = 0; j < puffs; j++) {
+          const r = 4 + cloudRng() * 5.2;
+          const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), cloudMat);
+          m.position.set((j - puffs * 0.5) * 4.5 + cloudRng() * 2, (cloudRng() - 0.3) * 1.8, (cloudRng() - 0.5) * 3.5);
+          m.scale.set(1.25, 0.55 + cloudRng() * 0.25, 0.9);
+          g.add(m);
+        }
+        g.position.set((cloudRng() - 0.5) * 300, 62 + cloudRng() * 22, (cloudRng() - 0.5) * 280);
+        g.userData.speed = 1.4 + cloudRng() * 1.6;
+        scene.add(g);
+        clouds.push(g);
+      }
+
+      /* =====================================================================
+       * 5. Cannon.js 物理世界與材質設定
+       * ===================================================================== */
+      const world = new CANNON.World();
+      world.gravity.set(0, GRAVITY, 0);
+      world.broadphase = new CANNON.SAPBroadphase(world);
+      world.solver.iterations = 10;
+
+      const groundMat = new CANNON.Material("ground");
+      const rockMat = new CANNON.Material("rock");
+      const playerMat = new CANNON.Material("player");
+
+      // 主角與地面/石頭使用零摩擦力，並由角色控制器自行處理平滑阻尼，避免卡牆或黏石
+      world.addContactMaterial(new CANNON.ContactMaterial(playerMat, groundMat, { friction: 0.0, restitution: 0.0 }));
+      world.addContactMaterial(new CANNON.ContactMaterial(playerMat, rockMat, { friction: 0.0, restitution: 0.0 }));
+
+      /* 建構 3D 地形網格與完全對齊的 Heightfield 物理高度場 */
+      const terrainGeo = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE, SEGMENTS, SEGMENTS);
+      terrainGeo.rotateX(-Math.PI / 2);
+
+      const tPos = terrainGeo.attributes.position;
+      const tColors = new Float32Array(tPos.count * 3);
+      const colBed = new THREE.Color(0x3a4d49);
+      const colSand = new THREE.Color(0xa68e66);
+      const colGrassLow = new THREE.Color(0x466d2e);
+      const colGrassHigh = new THREE.Color(0x5c7c39);
+      const colRock = new THREE.Color(0x5f615d);
+      const colSnow = new THREE.Color(0xeef3f6);
+      const tmpColor = new THREE.Color();
+
+      for (let i = 0; i < tPos.count; i++) {
+        const x = tPos.getX(i);
+        const z = tPos.getZ(i);
+        const y = getTerrainHeight(x, z);
+        tPos.setY(i, y);
+      }
+      terrainGeo.computeVertexNormals();
+
+      const tNorm = terrainGeo.attributes.normal;
+      for (let i = 0; i < tPos.count; i++) {
+        const x = tPos.getX(i);
+        const y = tPos.getY(i);
+        const z = tPos.getZ(i);
+        const ny = tNorm.getY(i);
+        const slope = 1.0 - Math.max(0, ny); // 越接近 1 越陡峭
+        const n = fbm(x * 0.08 + 11, z * 0.08 - 5, 2);
+
+        if (y < WATER_LEVEL - 0.25) {
+          tmpColor.copy(colBed).lerp(colSand, smoothstep(WATER_LEVEL - 1.15, WATER_LEVEL - 0.25, y) * 0.55);
+        } else if (y < WATER_LEVEL + 0.95) {
+          tmpColor.copy(colSand).lerp(colGrassLow, smoothstep(WATER_LEVEL + 0.12, WATER_LEVEL + 0.95, y));
+        } else {
+          tmpColor.copy(colGrassLow).lerp(colGrassHigh, n);
+        }
+
+        // 陡峭岩壁與高海拔岩石
+        const rockMix = Math.max(smoothstep(0.18, 0.36, slope), smoothstep(14, 22, y) * 0.78);
+        tmpColor.lerp(colRock, rockMix * (0.82 + 0.18 * n));
+
+        // 高山積雪（優先覆蓋高處較平緩的山頭）
+        const snowLine = 21.0 + (n - 0.5) * 4.0 + slope * 8.0;
+        const snowMix = smoothstep(snowLine, snowLine + 4.5, y);
+        tmpColor.lerp(colSnow, snowMix);
+
+        // 輕微明暗變化並轉為線性色彩空間（避免 Three.js r128 sRGB 雙重伽瑪偏亮）
+        const tint = 0.88 + 0.24 * n;
+        tmpColor.r = Math.min(1, tmpColor.r * tint);
+        tmpColor.g = Math.min(1, tmpColor.g * tint);
+        tmpColor.b = Math.min(1, tmpColor.b * tint);
+        tmpColor.convertSRGBToLinear();
+        tColors[i * 3] = tmpColor.r;
+        tColors[i * 3 + 1] = tmpColor.g;
+        tColors[i * 3 + 2] = tmpColor.b;
+      }
+
+      terrainGeo.setAttribute("color", new THREE.BufferAttribute(tColors, 3));
+
+      const terrainMesh = new THREE.Mesh(
+        terrainGeo,
+        new THREE.MeshStandardMaterial({
+          vertexColors: true,
+          roughness: 0.94,
+          metalness: 0.02,
+          flatShading: false
+        })
+      );
+      terrainMesh.receiveShadow = true;
+      scene.add(terrainMesh);
+
+      // 建立 Cannon.js Heightfield 矩陣
+      // 旋轉繞 X 軸 -90° 後：worldX = -HALF_SIZE + ix * ELEMENT_SIZE, worldZ = HALF_SIZE - iy * ELEMENT_SIZE
+      const hfMatrix = [];
+      for (let ix = 0; ix <= SEGMENTS; ix++) {
+        const col = [];
+        const x = -HALF_SIZE + ix * ELEMENT_SIZE;
+        for (let iy = 0; iy <= SEGMENTS; iy++) {
+          const z = HALF_SIZE - iy * ELEMENT_SIZE;
+          col.push(getTerrainHeight(x, z));
+        }
+        hfMatrix.push(col);
+      }
+      const hfShape = new CANNON.Heightfield(hfMatrix, { elementSize: ELEMENT_SIZE });
+      const terrainBody = new CANNON.Body({ mass: 0, material: groundMat });
+      terrainBody.addShape(hfShape);
+      terrainBody.quaternion.setFromAxisAngle(new CANNON.Vec3(1, 0, 0), -Math.PI / 2);
+      terrainBody.position.set(-HALF_SIZE, 0, HALF_SIZE);
+      world.addBody(terrainBody);
+
+      /* 四周不可見的邊界空氣牆，防止主角掉出地圖邊界 */
+      const wallThickness = 4;
+      const wallHeight = 90;
+      const wallConfigs = [
+        { x: 0, z: -BOUNDARY_LIMIT - wallThickness / 2, sx: WORLD_SIZE, sz: wallThickness },
+        { x: 0, z: BOUNDARY_LIMIT + wallThickness / 2, sx: WORLD_SIZE, sz: wallThickness },
+        { x: -BOUNDARY_LIMIT - wallThickness / 2, z: 0, sx: wallThickness, sz: WORLD_SIZE },
+        { x: BOUNDARY_LIMIT + wallThickness / 2, z: 0, sx: wallThickness, sz: WORLD_SIZE }
+      ];
+      for (const w of wallConfigs) {
+        const wb = new CANNON.Body({ mass: 0, material: groundMat });
+        wb.addShape(new CANNON.Box(new CANNON.Vec3(w.sx / 2, wallHeight / 2, w.sz / 2)));
+        wb.position.set(w.x, 25, w.z);
+        world.addBody(wb);
+      }
+
+      /* =====================================================================
+       * 6. 流動河流（自訂 GLSL 水面著色器 + 岸邊白沫）
+       * ===================================================================== */
+      const waterSegs = 128;
+      const waterGeo = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE, waterSegs, waterSegs);
+      waterGeo.rotateX(-Math.PI / 2);
+      const wPos = waterGeo.attributes.position;
+      const wDepth = new Float32Array(wPos.count);
+      for (let i = 0; i < wPos.count; i++) {
+        const wx = wPos.getX(i);
+        const wz = wPos.getZ(i);
+        wDepth[i] = WATER_LEVEL - getTerrainHeight(wx, wz);
+      }
+      waterGeo.setAttribute("aDepth", new THREE.BufferAttribute(wDepth, 1));
+
+      const waterMat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        uniforms: waterUniforms,
+        vertexShader: `
+          attribute float aDepth;
+          uniform float uTime;
+          varying float vDepth;
+          varying vec3 vWorldPos;
+          void main() {
+            vDepth = aDepth;
+            vec3 p = position;
+            // 僅在水面處產生輕柔流動波動
+            float wave = sin(p.x * 0.45 + uTime * 1.4) * 0.045 + cos(p.z * 0.38 - uTime * 2.1) * 0.055;
+            p.y += wave * smoothstep(0.0, 0.8, aDepth);
+            vec4 wp = modelMatrix * vec4(p, 1.0);
+            vWorldPos = wp.xyz;
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform vec3 uSunDir;
+          uniform vec3 uSunColor;
+          uniform vec3 uShallowColor;
+          uniform vec3 uDeepColor;
+          uniform vec3 uFogColor;
+          uniform float uFogDensity;
+          varying float vDepth;
+          varying vec3 vWorldPos;
+
+          void main() {
+            if (vDepth < -0.15) discard;
+            float depthT = clamp(vDepth / 2.1, 0.0, 1.0);
+
+            // 雙層流動波紋（沿 +Z 方向順流而下）
+            vec2 uv1 = vWorldPos.xz * vec2(0.45, 0.32) - vec2(0.0, uTime * 0.85);
+            vec2 uv2 = vWorldPos.xz * vec2(0.75, 0.62) - vec2(uTime * 0.14, uTime * 1.25);
+            float r1 = sin(uv1.x * 3.1 + sin(uv1.y * 2.7)) * cos(uv1.y * 2.9);
+            float r2 = sin(uv2.y * 3.7 - cos(uv2.x * 2.4)) * cos(uv2.x * 3.1);
+            float ripple = (r1 + r2) * 0.5;
+
+            vec3 nrm = normalize(vec3(ripple * 0.16, 1.0, (r1 - r2) * 0.14));
+            vec3 viewDir = normalize(cameraPosition - vWorldPos);
+            vec3 halfVec = normalize(normalize(uSunDir) + viewDir);
+
+            // Fresnel 反光與太陽波光粼粼
+            float fresnel = pow(1.0 - max(dot(nrm, viewDir), 0.0), 3.0);
+            float spec = pow(max(dot(nrm, halfVec), 0.0), 64.0) * 0.9;
+
+            vec3 baseCol = mix(uShallowColor, uDeepColor, depthT);
+            baseCol = mix(baseCol, uFogColor, fresnel * 0.42);
+            baseCol += uSunColor * spec;
+
+            // 河岸淺水白沫與水流細紋
+            float foamEdge = smoothstep(0.42, 0.02, vDepth) * (0.65 + 0.35 * sin(vWorldPos.z * 1.8 - uTime * 2.6 + vWorldPos.x * 1.1));
+            float streamStreak = smoothstep(0.65, 0.96, r1 * 0.55 + r2 * 0.55) * 0.18 * smoothstep(0.1, 0.9, vDepth);
+            baseCol = mix(baseCol, vec3(0.92, 0.96, 0.98), clamp(foamEdge * 0.62 + streamStreak, 0.0, 0.8));
+
+            float alpha = smoothstep(-0.02, 0.35, vDepth) * (0.76 + 0.16 * depthT + fresnel * 0.08);
+
+            // 遠景指數霧化
+            float dist = length(cameraPosition - vWorldPos);
+            float fogFactor = 1.0 - exp(-pow(dist * uFogDensity, 2.0));
+            baseCol = mix(baseCol, uFogColor, clamp(fogFactor, 0.0, 1.0));
+
+            gl_FragColor = vec4(baseCol, clamp(alpha, 0.0, 0.96));
+          }
+        `
+      });
+      const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+      waterMesh.position.y = WATER_LEVEL;
+      scene.add(waterMesh);
+
+      /* =====================================================================
+       * 7. 探索地標：橫跨河流的木橋（含實體橋面碰撞）
+       * ===================================================================== */
+      const bridgeZ = 6;
+      const bridgeX = riverCenterX(bridgeZ);
+      const dRiver = (riverCenterX(bridgeZ + 1) - riverCenterX(bridgeZ - 1)) / 2;
+      // 讓木橋局部 X 軸 (cosθ, 0, -sinθ) 與河流切線 (dRiver, 0, 1) 垂直
+      const bridgeYaw = Math.atan2(dRiver, 1);
+      const bridgeHalfW = riverHalfWidth(bridgeZ) + 3.2;
+      const bridgeLength = bridgeHalfW * 2;
+      const bridgeWidth = 4.2;
+
+      const bridgeLeftX = bridgeX - bridgeHalfW * Math.cos(bridgeYaw);
+      const bridgeLeftZ = bridgeZ + bridgeHalfW * Math.sin(bridgeYaw);
+      const bridgeRightX = bridgeX + bridgeHalfW * Math.cos(bridgeYaw);
+      const bridgeRightZ = bridgeZ - bridgeHalfW * Math.sin(bridgeYaw);
+      const leftBankY = getTerrainHeight(bridgeLeftX, bridgeLeftZ);
+      const rightBankY = getTerrainHeight(bridgeRightX, bridgeRightZ);
+      const bridgeDeckY = Math.max(WATER_LEVEL + 2.65, Math.max(leftBankY, rightBankY) + 0.55);
+
+      const bridgeGroup = new THREE.Group();
+      bridgeGroup.position.set(bridgeX, bridgeDeckY, bridgeZ);
+      bridgeGroup.rotation.y = bridgeYaw;
+
+      const woodMat = new THREE.MeshStandardMaterial({ color: 0x7b5637, roughness: 0.88, metalness: 0.02 });
+      const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x563b26, roughness: 0.92, metalness: 0.02 });
+
+      // 橋面木板
+      const plankCount = Math.floor(bridgeLength / 0.85);
+      for (let i = 0; i < plankCount; i++) {
+        const px = -bridgeLength / 2 + (i + 0.5) * (bridgeLength / plankCount);
+        const plank = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.24, bridgeWidth), i % 2 === 0 ? woodMat : darkWoodMat);
+        plank.position.set(px, -0.12, 0);
+        plank.castShadow = true;
+        plank.receiveShadow = true;
+        bridgeGroup.add(plank);
+      }
+
+      // 縱樑與護欄
+      for (const side of [-1, 1]) {
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(bridgeLength + 0.6, 0.34, 0.32), darkWoodMat);
+        beam.position.set(0, -0.34, side * (bridgeWidth / 2 - 0.35));
+        beam.castShadow = true;
+        beam.receiveShadow = true;
+        bridgeGroup.add(beam);
+
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(bridgeLength, 0.16, 0.18), woodMat);
+        rail.position.set(0, 1.02, side * (bridgeWidth / 2 - 0.16));
+        rail.castShadow = true;
+        bridgeGroup.add(rail);
+
+        const postCount = 6;
+        for (let i = 0; i <= postCount; i++) {
+          const px = -bridgeLength / 2 + (i / postCount) * bridgeLength;
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.35, 0.24), darkWoodMat);
+          post.position.set(px, 0.52, side * (bridgeWidth / 2 - 0.16));
+          post.castShadow = true;
+          bridgeGroup.add(post);
+
+          // 插入河床的橋墩
+          if (i > 0 && i < postCount && i % 2 === 0) {
+            const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 6.2, 7), darkWoodMat);
+            pillar.position.set(px, -3.2, side * (bridgeWidth / 2 - 0.45));
+            pillar.castShadow = true;
+            bridgeGroup.add(pillar);
+          }
+        }
+      }
+      scene.add(bridgeGroup);
+
+      // 橋面實體碰撞盒 + 兩側斜坡，方便平穩走上木橋
+      function addBridgeCollider(lx, ly, lz, sx, sy, sz, rotZ = 0) {
+        const cos = Math.cos(bridgeYaw);
+        const sin = Math.sin(bridgeYaw);
+        const wx = bridgeX + lx * cos + lz * sin;
+        const wz = bridgeZ - lx * sin + lz * cos;
+        const wy = bridgeDeckY + ly;
+        const body = new CANNON.Body({ mass: 0, material: groundMat });
+        body.addShape(new CANNON.Box(new CANNON.Vec3(sx / 2, sy / 2, sz / 2)));
+        body.position.set(wx, wy, wz);
+        const qYaw = new CANNON.Quaternion();
+        qYaw.setFromAxisAngle(new CANNON.Vec3(0, 1, 0), bridgeYaw);
+        const qSlope = new CANNON.Quaternion();
+        qSlope.setFromAxisAngle(new CANNON.Vec3(0, 0, 1), rotZ);
+        body.quaternion.copy(qYaw.mult(qSlope));
+        world.addBody(body);
+        return body;
+      }
+
+      addBridgeCollider(0, -0.22, 0, bridgeLength, 0.44, bridgeWidth, 0);
+      // 兩端木質引橋斜坡（依據實際兩岸高度計算傾角，無縫銜接草地）
+      const rampLen = 4.2;
+      const rampData = {};
+      for (const side of [-1, 1]) {
+        const endDist = bridgeLength / 2 + rampLen;
+        const ex = bridgeX + side * endDist * Math.cos(bridgeYaw);
+        const ez = bridgeZ - side * endDist * Math.sin(bridgeYaw);
+        const targetY = getTerrainHeight(ex, ez) - 0.08;
+        const drop = Math.max(0.15, bridgeDeckY - targetY);
+        const angle = Math.min(0.42, Math.atan2(drop, rampLen));
+        rampData[side] = { angle, len: rampLen };
+
+        const actualLen = Math.hypot(rampLen, drop);
+        const lx = side * (bridgeLength / 2 + rampLen * 0.5);
+        const ly = -Math.tan(angle) * (rampLen * 0.5);
+        const rampMesh = new THREE.Mesh(new THREE.BoxGeometry(actualLen, 0.24, bridgeWidth - 0.1), woodMat);
+        rampMesh.position.set(lx, ly - 0.12, 0);
+        rampMesh.rotation.z = -side * angle;
+        rampMesh.castShadow = true;
+        rampMesh.receiveShadow = true;
+        bridgeGroup.add(rampMesh);
+        addBridgeCollider(lx, ly - 0.14, 0, actualLen, 0.28, bridgeWidth, -side * angle);
+      }
+
+      // 輔助函式：檢查某世界座標是否位於木橋上方（供主角接地判斷）
+      function getBridgeSurfaceHeight(wx, wz) {
+        const dx = wx - bridgeX;
+        const dz = wz - bridgeZ;
+        const cos = Math.cos(-bridgeYaw);
+        const sin = Math.sin(-bridgeYaw);
+        const lx = dx * cos + dz * sin;
+        const lz = -dx * sin + dz * cos;
+        if (Math.abs(lz) > bridgeWidth * 0.5 + 0.15) return -999;
+        if (Math.abs(lx) <= bridgeLength * 0.5) return bridgeDeckY;
+        const side = lx < 0 ? -1 : 1;
+        const extra = Math.abs(lx) - bridgeLength * 0.5;
+        if (extra <= rampData[side].len) {
+          return bridgeDeckY - Math.tan(rampData[side].angle) * extra;
+        }
+        return -999;
+      }
+
+      /* =====================================================================
+       * 8. 自然石頭（視覺網格與實體球體碰撞精準對應）
+       * ===================================================================== */
+      const solidRocks = []; // 供小地圖與相機防穿石使用
+
+      function createRockMesh(radius, seed) {
+        const geo = new THREE.IcosahedronGeometry(radius, 1);
+        const p = geo.attributes.position;
+        const rng = createRng(seed);
+        const sx = 0.92 + rng() * 0.18;
+        const sy = 0.84 + rng() * 0.22;
+        const sz = 0.92 + rng() * 0.18;
+        const v = new THREE.Vector3();
+        for (let i = 0; i < p.count; i++) {
+          v.fromBufferAttribute(p, i);
+          const dirN = v.clone().normalize();
+          const bump = 0.88 + 0.22 * hash2(Math.round(dirN.x * 13 + seed), Math.round(dirN.z * 13 + dirN.y * 7));
+          v.multiplyScalar(bump);
+          v.x *= sx;
+          v.y *= sy;
+          v.z *= sz;
+          p.setXYZ(i, v.x, v.y, v.z);
+        }
+        geo.computeVertexNormals();
+
+        // 石頭頂部帶一點淡淡苔蘚或風化暖灰（轉線性色彩避免過亮泛白）
+        const cArr = new Float32Array(p.count * 3);
+        const nAttr = geo.attributes.normal;
+        const baseGray = new THREE.Color().setHSL(0.08 + rng() * 0.05, 0.08, 0.34 + rng() * 0.12);
+        const mossCol = new THREE.Color(0x475e32);
+        const tmp = new THREE.Color();
+        for (let i = 0; i < p.count; i++) {
+          const up = Math.max(0, nAttr.getY(i));
+          tmp.copy(baseGray).lerp(mossCol, smoothstep(0.60, 0.94, up) * 0.50);
+          tmp.convertSRGBToLinear();
+          cArr[i * 3] = tmp.r;
+          cArr[i * 3 + 1] = tmp.g;
+          cArr[i * 3 + 2] = tmp.b;
+        }
+        geo.setAttribute("color", new THREE.BufferAttribute(cArr, 3));
+
+        const mesh = new THREE.Mesh(
+          geo,
+          new THREE.MeshStandardMaterial({
+            vertexColors: true,
+            roughness: 0.9,
+            metalness: 0.04,
+            flatShading: true
+          })
+        );
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        return mesh;
+      }
+
+      const rockRng = createRng(202612);
+      // 1) 主體可碰撞巨石與中型石頭
+      let placed = 0;
+      let attempts = 0;
+      while (placed < 54 && attempts < 600) {
+        attempts++;
+        const x = (rockRng() - 0.5) * (WORLD_SIZE - 34);
+        const z = (rockRng() - 0.5) * (WORLD_SIZE - 34);
+
+        // 避開主角出生點與木橋出入口
+        if (Math.hypot(x - SPAWN_POS.x, z - SPAWN_POS.z) < 9.5) continue;
+        if (Math.hypot(x - bridgeX, z - bridgeZ) < bridgeHalfW + 5) continue;
+
+        const y = getTerrainHeight(x, z);
+        if (y < WATER_LEVEL - 0.4 || y > 22) continue;
+
+        const radius = 1.15 + Math.pow(rockRng(), 1.45) * 2.55;
+        // 避免石頭彼此重疊太嚴重
+        let overlap = false;
+        for (const r of solidRocks) {
+          if (Math.hypot(x - r.x, z - r.z) < r.r + radius + 1.8) {
+            overlap = true;
+            break;
+          }
+        }
+        if (overlap) continue;
+
+        const mesh = createRockMesh(radius, Math.floor(rockRng() * 100000));
+        // 稍微半埋進地面，看起來自然穩固
+        const cy = y + radius * 0.46;
+        mesh.position.set(x, cy, z);
+        mesh.rotation.y = rockRng() * Math.PI * 2;
+        scene.add(mesh);
+
+        // 加入完全對應位置的 Cannon.js 碰撞球，主角碰到石頭一定會被擋住
+        const body = new CANNON.Body({ mass: 0, material: rockMat });
+        body.addShape(new CANNON.Sphere(radius * 0.96));
+        body.position.set(x, cy, z);
+        world.addBody(body);
+
+        solidRocks.push({ x, y: cy, z, r: radius });
+        placed++;
+      }
+
+      // 特意在主角出生點前方放兩顆明顯的示範石頭（方便玩家一進去就能測試碰撞）
+      const demoRocks = [
+        { x: SPAWN_POS.x + 7.5, z: SPAWN_POS.z - 2.5, r: 1.85 },
+        { x: SPAWN_POS.x - 4.5, z: SPAWN_POS.z - 10.0, r: 1.55 }
+      ];
+      for (let i = 0; i < demoRocks.length; i++) {
+        const d = demoRocks[i];
+        const y = getTerrainHeight(d.x, d.z);
+        const cy = y + d.r * 0.45;
+        const mesh = createRockMesh(d.r, 5500 + i * 77);
+        mesh.position.set(d.x, cy, d.z);
+        scene.add(mesh);
+        const body = new CANNON.Body({ mass: 0, material: rockMat });
+        body.addShape(new CANNON.Sphere(d.r * 0.96));
+        body.position.set(d.x, cy, d.z);
+        world.addBody(body);
+        solidRocks.push({ x: d.x, y: cy, z: d.z, r: d.r });
+      }
+
+      // 2) 點綴河岸與草地的小碎石（裝飾用，不影響行走順暢）
+      const pebbleGeo = new THREE.IcosahedronGeometry(0.45, 0);
+      const pebbleMat = new THREE.MeshStandardMaterial({ color: 0x7c7b73, roughness: 0.92, flatShading: true });
+      const pebbleMesh = new THREE.InstancedMesh(pebbleGeo, pebbleMat, 70);
+      pebbleMesh.castShadow = true;
+      pebbleMesh.receiveShadow = true;
+      const dummy = new THREE.Object3D();
+      for (let i = 0; i < 70; i++) {
+        const px = (rockRng() - 0.5) * (WORLD_SIZE - 40);
+        const pz = (rockRng() - 0.5) * (WORLD_SIZE - 40);
+        const py = getTerrainHeight(px, pz);
+        const sc = 0.5 + rockRng() * 1.1;
+        dummy.position.set(px, py + sc * 0.14, pz);
+        dummy.rotation.set(rockRng() * 2, rockRng() * 3.14, rockRng() * 2);
+        dummy.scale.set(sc * 1.3, sc * 0.65, sc);
+        dummy.updateMatrix();
+        pebbleMesh.setMatrixAt(i, dummy.matrix);
+      }
+      scene.add(pebbleMesh);
+
+      /* =====================================================================
+       * 9. 低多邊形針葉林（增強山谷生態層次，樹幹含碰撞體）
+       * ===================================================================== */
+      const trees = [];
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c402a, roughness: 0.95 });
+      const leafMats = [
+        new THREE.MeshStandardMaterial({ color: 0x355c39, roughness: 0.88, flatShading: true }),
+        new THREE.MeshStandardMaterial({ color: 0x416d3f, roughness: 0.88, flatShading: true }),
+        new THREE.MeshStandardMaterial({ color: 0x2f5335, roughness: 0.88, flatShading: true })
+      ];
+      const treeRng = createRng(77123);
+      let treeCount = 0;
+      let treeTry = 0;
+      while (treeCount < 52 && treeTry < 700) {
+        treeTry++;
+        const x = (treeRng() - 0.5) * (WORLD_SIZE - 34);
+        const z = (treeRng() - 0.5) * (WORLD_SIZE - 34);
+        if (Math.hypot(x - SPAWN_POS.x, z - SPAWN_POS.z) < 12) continue;
+        if (Math.hypot(x - bridgeX, z - bridgeZ) < bridgeHalfW + 6) continue;
+        if (riverDistance(x, z) < riverHalfWidth(z) + 4.5) continue;
+
+        const y = getTerrainHeight(x, z);
+        if (y < WATER_LEVEL + 1.4 || y > 17.5) continue;
+        const slope = 1 - getTerrainNormal(x, z).y;
+        if (slope > 0.25) continue;
+
+        let tooClose = false;
+        for (const r of solidRocks) {
+          if (Math.hypot(x - r.x, z - r.z) < r.r + 2.8) { tooClose = true; break; }
+        }
+        for (const t of trees) {
+          if (Math.hypot(x - t.x, z - t.z) < 5.6) { tooClose = true; break; }
+        }
+        if (tooClose) continue;
+
+        const scale = 0.85 + treeRng() * 0.72;
+        const g = new THREE.Group();
+        g.position.set(x, y - 0.15, z);
+        g.scale.setScalar(scale);
+
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.34, 2.4, 6), trunkMat);
+        trunk.position.y = 1.2;
+        trunk.castShadow = true;
+        trunk.receiveShadow = true;
+        g.add(trunk);
+
+        const foliage = new THREE.Group();
+        const lMat = leafMats[treeCount % leafMats.length];
+        const tiers = [
+          { r: 2.15, h: 3.1, y: 3.0 },
+          { r: 1.65, h: 2.8, y: 4.55 },
+          { r: 1.08, h: 2.35, y: 5.95 }
+        ];
+        for (const tier of tiers) {
+          const cone = new THREE.Mesh(new THREE.ConeGeometry(tier.r, tier.h, 7), lMat);
+          cone.position.y = tier.y;
+          cone.rotation.y = treeRng() * Math.PI;
+          cone.castShadow = true;
+          cone.receiveShadow = true;
+          foliage.add(cone);
+        }
+        g.add(foliage);
+        scene.add(g);
+
+        // 樹幹碰撞體（使用穩定垂直方盒）
+        const tb = new CANNON.Body({ mass: 0, material: rockMat });
+        tb.addShape(new CANNON.Box(new CANNON.Vec3(0.32 * scale, 1.8 * scale, 0.32 * scale)));
+        tb.position.set(x, y + 1.4 * scale, z);
+        world.addBody(tb);
+
+        trees.push({ x, z, foliage, phase: treeRng() * Math.PI * 2 });
+        treeCount++;
+      }
+
+      /* =====================================================================
+       * 10. 玩家操控主角（幾何體組裝的冒險者 + 簡易四肢動畫）
+       * ===================================================================== */
+      function createCharacterVisual() {
+        const root = new THREE.Group();
+
+        const tunicMat = new THREE.MeshStandardMaterial({ color: 0x386c72, roughness: 0.72 });
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c7a5, roughness: 0.65 });
+        const pantsMat = new THREE.MeshStandardMaterial({ color: 0x333a40, roughness: 0.8 });
+        const leatherMat = new THREE.MeshStandardMaterial({ color: 0x6f4a2d, roughness: 0.82 });
+        const scarfMat = new THREE.MeshStandardMaterial({ color: 0xc95a3c, roughness: 0.78 });
+        const hairMat = new THREE.MeshStandardMaterial({ color: 0x2f241c, roughness: 0.85 });
+
+        // 驅幹容器（用於跑步前傾與呼吸起伏）
+        const bodyPivot = new THREE.Group();
+        root.add(bodyPivot);
+
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.72, 0.38), tunicMat);
+        torso.position.y = 1.02;
+        torso.castShadow = true;
+        torso.receiveShadow = true;
+        bodyPivot.add(torso);
+
+        // 腰帶
+        const belt = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.11, 0.42), leatherMat);
+        belt.position.y = 0.74;
+        bodyPivot.add(belt);
+
+        // 背包與露營捲墊
+        const backpack = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.48, 0.26), leatherMat);
+        backpack.position.set(0, 1.05, -0.30);
+        backpack.castShadow = true;
+        bodyPivot.add(backpack);
+
+        const bedroll = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.09, 0.09, 0.48, 8),
+          new THREE.MeshStandardMaterial({ color: 0xb99d6b, roughness: 0.9 })
+        );
+        bedroll.rotation.z = Math.PI / 2;
+        bedroll.position.set(0, 1.34, -0.30);
+        bedroll.castShadow = true;
+        bodyPivot.add(bedroll);
+
+        // 圍巾
+        const collar = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.12, 0.42), scarfMat);
+        collar.position.set(0, 1.39, 0.02);
+        collar.castShadow = true;
+        bodyPivot.add(collar);
+
+        const scarfTail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.42, 0.06), scarfMat);
+        scarfTail.position.set(0.14, 1.18, -0.44);
+        scarfTail.rotation.x = 0.45;
+        scarfTail.castShadow = true;
+        bodyPivot.add(scarfTail);
+
+        // 頭部與冒險帽
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.46, 0.46), skinMat);
+        head.position.y = 1.66;
+        head.castShadow = true;
+        bodyPivot.add(head);
+
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0x1e2022 });
+        const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.07, 0.04), eyeMat);
+        eyeL.position.set(-0.11, 1.67, 0.23);
+        const eyeR = eyeL.clone();
+        eyeR.position.x = 0.11;
+        bodyPivot.add(eyeL, eyeR);
+
+        const hair = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.18, 0.50), hairMat);
+        hair.position.set(0, 1.84, -0.02);
+        bodyPivot.add(hair);
+
+        const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.44, 0.06, 12), leatherMat);
+        hatBrim.position.y = 1.91;
+        hatBrim.castShadow = true;
+        bodyPivot.add(hatBrim);
+
+        const hatCrown = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.22, 10), leatherMat);
+        hatCrown.position.y = 2.02;
+        hatCrown.castShadow = true;
+        bodyPivot.add(hatCrown);
+
+        // 左右手臂
+        function makeArm(side) {
+          const pivot = new THREE.Group();
+          pivot.position.set(side * 0.42, 1.32, 0);
+          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.58, 0.18), tunicMat);
+          arm.position.y = -0.25;
+          arm.castShadow = true;
+          pivot.add(arm);
+          const hand = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.16), skinMat);
+          hand.position.y = -0.56;
+          pivot.add(hand);
+          bodyPivot.add(pivot);
+          return pivot;
+        }
+        const armL = makeArm(-1);
+        const armR = makeArm(1);
+
+        // 左右腿
+        function makeLeg(side) {
+          const pivot = new THREE.Group();
+          pivot.position.set(side * 0.17, 0.68, 0);
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.58, 0.22), pantsMat);
+          leg.position.y = -0.29;
+          leg.castShadow = true;
+          pivot.add(leg);
+          const boot = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, 0.30), leatherMat);
+          boot.position.set(0, -0.60, 0.04);
+          boot.castShadow = true;
+          pivot.add(boot);
+          root.add(pivot);
+          return pivot;
+        }
+        const legL = makeLeg(-1);
+        const legR = makeLeg(1);
+
+        return { root, bodyPivot, armL, armR, legL, legR, scarfTail };
+      }
+
+      const character = createCharacterVisual();
+      scene.add(character.root);
+
+      /* 主角 Cannon.js 物理剛體（球體最不易卡在地形三角接縫） */
+      const spawnGroundY = getTerrainHeight(SPAWN_POS.x, SPAWN_POS.z);
+      const playerBody = new CANNON.Body({
+        mass: PLAYER_MASS,
+        material: playerMat,
+        fixedRotation: true,
+        linearDamping: 0.02
+      });
+      playerBody.addShape(new CANNON.Sphere(PLAYER_RADIUS));
+      playerBody.position.set(SPAWN_POS.x, spawnGroundY + PLAYER_RADIUS + 0.15, SPAWN_POS.z);
+      world.addBody(playerBody);
+
+      /* 透過碰撞法向量偵測是否踩在地面、山坡、石頭或木橋上 */
+      let contactGrounded = false;
+      playerBody.addEventListener("collide", (e) => {
+        const normal = e.contact.ni;
+        // 若 playerBody 為 bi，需反轉法向量使其指向「由碰撞物朝向主角」
+        const upY = e.contact.bi === playerBody ? -normal.y : normal.y;
+        if (upY > 0.42) {
+          contactGrounded = true;
+        }
+      });
+
+      /* 涉水漣漪特效 */
+      const ripples = [];
+      const rippleGeo = new THREE.RingGeometry(0.32, 0.46, 20);
+      rippleGeo.rotateX(-Math.PI / 2);
+      let rippleTimer = 0;
+
+      function spawnWaterRipple(x, z) {
+        const mat = new THREE.MeshBasicMaterial({
+          color: 0xe6f7fb,
+          transparent: true,
+          opacity: 0.65,
+          depthWrite: false
+        });
+        const mesh = new THREE.Mesh(rippleGeo, mat);
+        mesh.position.set(x, WATER_LEVEL + 0.04, z);
+        scene.add(mesh);
+        ripples.push({ mesh, age: 0, maxAge: 1.05 });
+      }
+
+      /* 空氣中漂浮的微光塵粒（增加空間感） */
+      const dustCount = 120;
+      const dustGeo = new THREE.BufferGeometry();
+      const dustPositions = new Float32Array(dustCount * 3);
+      const dustRng = createRng(5190);
+      for (let i = 0; i < dustCount; i++) {
+        dustPositions[i * 3] = (dustRng() - 0.5) * 60;
+        dustPositions[i * 3 + 1] = 1.0 + dustRng() * 14;
+        dustPositions[i * 3 + 2] = (dustRng() - 0.5) * 60;
+      }
+      dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPositions, 3));
+      const dustPoints = new THREE.Points(
+        dustGeo,
+        new THREE.PointsMaterial({
+          color: 0xfff8e2,
+          size: 0.16,
+          transparent: true,
+          opacity: 0.5,
+          depthWrite: false
+        })
+      );
+      scene.add(dustPoints);
+
+      /* =====================================================================
+       * 11. 鍵盤與滑鼠輸入系統（支援 Pointer Lock + 滑鼠拖曳雙模式）
+       * ===================================================================== */
+      const keys = Object.create(null);
+      let isPlaying = false;
+      let isPointerLocked = false;
+      let isMouseDragging = false;
+      let lastMouseX = 0;
+      let lastMouseY = 0;
+
+      // 相機球座標（初始面朝東北方的木橋、河流與雪峰）
+      const INITIAL_CAM_YAW = -0.58;
+      let camYaw = INITIAL_CAM_YAW; // 0 = 朝 -Z (北方)
+      let camPitch = 0.28;          // 俯角 (弧度)
+      let camDist = 9.0;
+      let desiredCamDist = 9.0;
+      let charYaw = Math.PI + INITIAL_CAM_YAW; // 角色模型正面朝 +Z
+
+      let jumpBufferTimer = 0;
+      let coyoteTimer = 0;
+      let walkPhase = 0;
+
+      const introOverlay = document.getElementById("intro-overlay");
+      const startBtn = document.getElementById("start-btn");
+      const resetBtn = document.getElementById("reset-btn");
+      const modeToast = document.getElementById("mode-toast");
+      let toastTimer = null;
+
+      function showToast(msg, ms = 3200) {
+        modeToast.textContent = msg;
+        modeToast.classList.add("visible");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => modeToast.classList.remove("visible"), ms);
+      }
+
+      function tryRequestPointerLock() {
+        try {
+          if (canvas.requestPointerLock) {
+            canvas.requestPointerLock();
+          }
+        } catch (_) {
+          // 某些沙盒或內嵌視窗不允許 Pointer Lock，自動沿用拖曳模式
+        }
+      }
+
+      startBtn.addEventListener("click", () => {
+        isPlaying = true;
+        introOverlay.classList.add("hidden");
+        showToast("WASD 移動 · 按住滑鼠拖曳旋轉視角（雙擊畫面可鎖定游標）", 4200);
+      });
+
+      document.addEventListener("pointerlockchange", () => {
+        isPointerLocked = document.pointerLockElement === canvas;
+        canvas.classList.toggle("locked", isPointerLocked);
+        if (!isPointerLocked && isPlaying) {
+          showToast("已釋放游標 · 可直接點擊介面按鈕或拖曳旋轉視角", 3200);
+        }
+      });
+
+      canvas.addEventListener("mousedown", (e) => {
+        if (!isPlaying) return;
+        if (e.button === 0 && !isPointerLocked) {
+          isMouseDragging = true;
+          lastMouseX = e.clientX;
+          lastMouseY = e.clientY;
+          canvas.classList.add("dragging");
+        }
+      });
+
+      canvas.addEventListener("dblclick", () => {
+        if (isPlaying && !isPointerLocked) {
+          tryRequestPointerLock();
+        }
+      });
+
+      window.addEventListener("mouseup", () => {
+        isMouseDragging = false;
+        canvas.classList.remove("dragging");
+      });
+
+      window.addEventListener("mousemove", (e) => {
+        if (!isPlaying) return;
+        const sens = 0.0026;
+        if (isPointerLocked) {
+          camYaw -= e.movementX * sens;
+          camPitch = Math.max(-0.08, Math.min(1.18, camPitch + e.movementY * sens));
+        } else if (isMouseDragging) {
+          const dx = e.clientX - lastMouseX;
+          const dy = e.clientY - lastMouseY;
+          lastMouseX = e.clientX;
+          lastMouseY = e.clientY;
+          camYaw -= dx * sens * 1.65;
+          camPitch = Math.max(-0.08, Math.min(1.18, camPitch + dy * sens * 1.65));
+        }
+      });
+
+      window.addEventListener("wheel", (e) => {
+        if (!isPlaying) return;
+        desiredCamDist = Math.max(4.5, Math.min(18.5, desiredCamDist + e.deltaY * 0.008));
+      }, { passive: true });
+
+      function resetPlayer() {
+        const gy = getTerrainHeight(SPAWN_POS.x, SPAWN_POS.z);
+        playerBody.position.set(SPAWN_POS.x, gy + PLAYER_RADIUS + 0.25, SPAWN_POS.z);
+        playerBody.velocity.set(0, 0, 0);
+        camYaw = INITIAL_CAM_YAW;
+        camPitch = 0.28;
+        charYaw = Math.PI + INITIAL_CAM_YAW;
+        showToast("已回到山谷起點", 1800);
+      }
+
+      resetBtn.addEventListener("click", () => {
+        resetPlayer();
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.code === "Space") {
+          e.preventDefault();
+          if (isPlaying) jumpBufferTimer = 0.14;
+        }
+        if (e.code === "KeyR" && isPlaying) {
+          resetPlayer();
+        }
+        keys[e.code] = true;
+      });
+
+      window.addEventListener("keyup", (e) => {
+        keys[e.code] = false;
+      });
+
+      // 時段光照切換按鈕
+      const timeButtons = document.querySelectorAll("[data-time]");
+      timeButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          timeButtons.forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          applyLightingPreset(btn.dataset.time);
+        });
+      });
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      /* =====================================================================
+       * 12. 小地圖預先烘焙與即時繪製
+       * ===================================================================== */
+      const minimapCanvas = document.getElementById("minimap-canvas");
+      const mmCtx = minimapCanvas.getContext("2d");
+      const mmSize = minimapCanvas.width;
+
+      const mapBackdrop = document.createElement("canvas");
+      mapBackdrop.width = mmSize;
+      mapBackdrop.height = mmSize;
+      const mbCtx = mapBackdrop.getContext("2d");
+      const imgData = mbCtx.createImageData(mmSize, mmSize);
+
+      for (let py = 0; py < mmSize; py++) {
+        for (let px = 0; px < mmSize; px++) {
+          const wx = (px / mmSize - 0.5) * WORLD_SIZE;
+          const wz = (py / mmSize - 0.5) * WORLD_SIZE;
+          const h = getTerrainHeight(wx, wz);
+          const idx = (py * mmSize + px) * 4;
+          let r, g, b;
+          if (h < WATER_LEVEL) {
+            r = 46; g = 114; b = 148;
+          } else if (h < WATER_LEVEL + 1.0) {
+            r = 166; g = 152; b = 116;
+          } else if (h < 13) {
+            const t = (h - WATER_LEVEL) / 14;
+            r = 74 + t * 24; g = 112 + t * 14; b = 64 + t * 8;
+          } else if (h < 22) {
+            r = 112; g = 110; b = 104;
+          } else {
+            r = 224; g = 232; b = 238;
+          }
+          // 簡易等高線陰影感
+          const hRight = getTerrainHeight(wx + 2.5, wz);
+          const shade = Math.max(0.76, Math.min(1.22, 1 + (h - hRight) * 0.14));
+          imgData.data[idx] = Math.min(255, r * shade);
+          imgData.data[idx + 1] = Math.min(255, g * shade);
+          imgData.data[idx + 2] = Math.min(255, b * shade);
+          imgData.data[idx + 3] = 255;
+        }
+      }
+      mbCtx.putImageData(imgData, 0, 0);
+
+      // 在小地圖上標出木橋與較大石頭
+      function worldToMinimap(wx, wz) {
+        return {
+          x: (wx / WORLD_SIZE + 0.5) * mmSize,
+          y: (wz / WORLD_SIZE + 0.5) * mmSize
+        };
+      }
+      mbCtx.fillStyle = "rgba(84, 82, 76, 0.85)";
+      for (const rock of solidRocks) {
+        const pt = worldToMinimap(rock.x, rock.z);
+        mbCtx.beginPath();
+        mbCtx.arc(pt.x, pt.y, Math.max(1.8, (rock.r / WORLD_SIZE) * mmSize * 1.15), 0, Math.PI * 2);
+        mbCtx.fill();
+      }
+      const bPt = worldToMinimap(bridgeX, bridgeZ);
+      mbCtx.save();
+      mbCtx.translate(bPt.x, bPt.y);
+      mbCtx.rotate(-bridgeYaw);
+      mbCtx.fillStyle = "#d9a96f";
+      mbCtx.fillRect(-10, -2.5, 20, 5);
+      mbCtx.restore();
+
+      function drawMinimap(px, pz) {
+        mmCtx.clearRect(0, 0, mmSize, mmSize);
+        mmCtx.drawImage(mapBackdrop, 0, 0);
+
+        const pt = worldToMinimap(px, pz);
+        // 鏡頭視野扇形（0 = -Z 北方）
+        const viewAngle = -camYaw - Math.PI / 2;
+        mmCtx.save();
+        mmCtx.translate(pt.x, pt.y);
+        mmCtx.beginPath();
+        mmCtx.moveTo(0, 0);
+        mmCtx.arc(0, 0, 34, viewAngle - 0.45, viewAngle + 0.45);
+        mmCtx.closePath();
+        const grad = mmCtx.createRadialGradient(0, 0, 2, 0, 0, 34);
+        grad.addColorStop(0, "rgba(255, 232, 168, 0.48)");
+        grad.addColorStop(1, "rgba(255, 232, 168, 0.0)");
+        mmCtx.fillStyle = grad;
+        mmCtx.fill();
+
+        // 主角位置點
+        mmCtx.beginPath();
+        mmCtx.arc(0, 0, 5.2, 0, Math.PI * 2);
+        mmCtx.fillStyle = "#f2be6b";
+        mmCtx.fill();
+        mmCtx.lineWidth = 2;
+        mmCtx.strokeStyle = "#1a2024";
+        mmCtx.stroke();
+        mmCtx.restore();
+
+        // 北方指示標記
+        mmCtx.fillStyle = "rgba(255,255,255,0.9)";
+        mmCtx.font = "bold 18px system-ui, sans-serif";
+        mmCtx.textAlign = "center";
+        mmCtx.fillText("N", mmSize / 2, 22);
+      }
+
+      /* =====================================================================
+       * 13. HUD 更新與主迴圈
+       * ===================================================================== */
+      const hudDir = document.getElementById("hud-dir");
+      const hudDeg = document.getElementById("hud-deg");
+      const hudCoords = document.getElementById("hud-coords");
+      const hudStatus = document.getElementById("hud-status");
+      const DIRECTIONS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+
+      const currentTarget = new THREE.Vector3(SPAWN_POS.x, spawnGroundY + 1.55, SPAWN_POS.z);
+      const initHoriz = Math.cos(camPitch) * camDist;
+      const currentCamPos = new THREE.Vector3(
+        currentTarget.x + Math.sin(camYaw) * initHoriz,
+        currentTarget.y + Math.sin(camPitch) * camDist,
+        currentTarget.z + Math.cos(camYaw) * initHoriz
+      );
+      camera.position.copy(currentCamPos);
+      camera.lookAt(currentTarget);
+
+      function shortestAngleDiff(current, target) {
+        let diff = (target - current + Math.PI) % (Math.PI * 2) - Math.PI;
+        if (diff < -Math.PI) diff += Math.PI * 2;
+        return diff;
+      }
+
+      const clock = new THREE.Clock();
+      let elapsedTime = 0;
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        elapsedTime += dt;
+
+        // 計算相對於相機的移動向量
+        const forward = new THREE.Vector3(-Math.sin(camYaw), 0, -Math.cos(camYaw));
+        const right = new THREE.Vector3(Math.cos(camYaw), 0, -Math.sin(camYaw));
+        const moveInput = new THREE.Vector3();
+
+        if (isPlaying) {
+          if (keys["KeyW"] || keys["ArrowUp"]) moveInput.add(forward);
+          if (keys["KeyS"] || keys["ArrowDown"]) moveInput.sub(forward);
+          if (keys["KeyD"] || keys["ArrowRight"]) moveInput.add(right);
+          if (keys["KeyA"] || keys["ArrowLeft"]) moveInput.sub(right);
+        }
+
+        const isMoving = moveInput.lengthSq() > 0.001;
+        if (isMoving) moveInput.normalize();
+
+        const px = playerBody.position.x;
+        const py = playerBody.position.y;
+        const pz = playerBody.position.z;
+        const feetY = py - PLAYER_RADIUS;
+
+        const terrainY = getTerrainHeight(px, pz);
+        const bridgeY = getBridgeSurfaceHeight(px, pz);
+        const supportY = Math.max(terrainY, bridgeY);
+        const onBridge = bridgeY > terrainY - 0.15 && Math.abs(feetY - bridgeY) < 0.45;
+        const inWater = !onBridge && feetY < WATER_LEVEL - 0.18;
+
+        // 整合物理接觸與高度距離，讓斜坡與木橋的起跳判定非常穩定
+        const distToSupport = feetY - supportY;
+        const isGrounded = contactGrounded || (distToSupport >= -0.25 && distToSupport <= 0.24 && playerBody.velocity.y <= 1.2);
+        if (isGrounded) {
+          coyoteTimer = 0.12;
+        } else {
+          coyoteTimer = Math.max(0, coyoteTimer - dt);
+        }
+        jumpBufferTimer = Math.max(0, jumpBufferTimer - dt);
+
+        // 水平移動速度與平滑阻尼
+        const isSprinting = isMoving && (keys["ShiftLeft"] || keys["ShiftRight"]);
+        const targetSpeed = isMoving ? (isSprinting ? RUN_SPEED : WALK_SPEED) * (inWater ? WADE_FACTOR : 1.0) : 0;
+        const targetVx = moveInput.x * targetSpeed;
+        const targetVz = moveInput.z * targetSpeed;
+        const accel = isGrounded ? (isMoving ? 15 : 13) : 6.5;
+        const blend = 1 - Math.exp(-accel * dt);
+
+        playerBody.velocity.x += (targetVx - playerBody.velocity.x) * blend;
+        playerBody.velocity.z += (targetVz - playerBody.velocity.z) * blend;
+
+        // 執行跳躍
+        if (jumpBufferTimer > 0 && coyoteTimer > 0) {
+          playerBody.velocity.y = inWater ? JUMP_SPEED * 0.86 : JUMP_SPEED;
+          jumpBufferTimer = 0;
+          coyoteTimer = 0;
+        }
+
+        // 重置接觸旗標並推進 Cannon.js 物理模擬
+        contactGrounded = false;
+        world.step(1 / 60, dt, 3);
+
+        // 安全邊界防護：絕對不會穿過地形或掉出地圖
+        const safeX = Math.max(-BOUNDARY_LIMIT + 0.6, Math.min(BOUNDARY_LIMIT - 0.6, playerBody.position.x));
+        const safeZ = Math.max(-BOUNDARY_LIMIT + 0.6, Math.min(BOUNDARY_LIMIT - 0.6, playerBody.position.z));
+        if (safeX !== playerBody.position.x || safeZ !== playerBody.position.z) {
+          playerBody.position.x = safeX;
+          playerBody.position.z = safeZ;
+        }
+        const safeFloor = getTerrainHeight(playerBody.position.x, playerBody.position.z) + PLAYER_RADIUS;
+        if (playerBody.position.y < safeFloor - 0.08) {
+          playerBody.position.y = safeFloor;
+          if (playerBody.velocity.y < 0) playerBody.velocity.y = 0;
+        }
+
+        // 同步角色 3D 模型位置與朝向
+        const nPx = playerBody.position.x;
+        const nPy = playerBody.position.y;
+        const nPz = playerBody.position.z;
+        const nFeetY = nPy - PLAYER_RADIUS;
+
+        character.root.position.set(nPx, nFeetY, nPz);
+        if (isMoving) {
+          const targetCharYaw = Math.atan2(moveInput.x, moveInput.z);
+          charYaw += shortestAngleDiff(charYaw, targetCharYaw) * (1 - Math.exp(-12 * dt));
+        }
+        character.root.rotation.y = charYaw;
+
+        // 角色程序化四肢動畫（待機呼吸 / 走路 / 跑步 / 跳躍）
+        const horizSpeed = Math.hypot(playerBody.velocity.x, playerBody.velocity.z);
+        if (isGrounded && horizSpeed > 0.35) {
+          walkPhase += dt * (isSprinting ? 14.5 : 10.2) * Math.min(1.2, horizSpeed / 7.2);
+          const swing = Math.min(1, horizSpeed / 6.5) * (isSprinting ? 0.85 : 0.62);
+          character.legL.rotation.x = Math.sin(walkPhase) * swing;
+          character.legR.rotation.x = -Math.sin(walkPhase) * swing;
+          character.armL.rotation.x = -Math.sin(walkPhase) * swing * 0.85;
+          character.armR.rotation.x = Math.sin(walkPhase) * swing * 0.85;
+          character.bodyPivot.position.y = Math.abs(Math.cos(walkPhase)) * 0.085;
+          character.bodyPivot.rotation.x = isSprinting ? 0.14 : 0.06;
+          character.scarfTail.rotation.x = 0.48 + horizSpeed * 0.05 + Math.sin(elapsedTime * 11) * 0.1;
+        } else if (!isGrounded) {
+          character.legL.rotation.x += (-0.38 - character.legL.rotation.x) * (1 - Math.exp(-10 * dt));
+          character.legR.rotation.x += (0.32 - character.legR.rotation.x) * (1 - Math.exp(-10 * dt));
+          character.armL.rotation.x += (-0.85 - character.armL.rotation.x) * (1 - Math.exp(-10 * dt));
+          character.armR.rotation.x += (-0.65 - character.armR.rotation.x) * (1 - Math.exp(-10 * dt));
+          character.bodyPivot.position.y = 0;
+          character.bodyPivot.rotation.x = 0.08;
+          character.scarfTail.rotation.x = 0.95 + Math.sin(elapsedTime * 14) * 0.14;
+        } else {
+          const damp = 1 - Math.exp(-10 * dt);
+          character.legL.rotation.x *= 1 - damp;
+          character.legR.rotation.x *= 1 - damp;
+          character.armL.rotation.x *= 1 - damp;
+          character.armR.rotation.x *= 1 - damp;
+          character.bodyPivot.position.y = Math.sin(elapsedTime * 2.2) * 0.025;
+          character.bodyPivot.rotation.x *= 1 - damp;
+          character.scarfTail.rotation.x = 0.25 + Math.sin(elapsedTime * 3.1) * 0.08;
+        }
+
+        // 涉水波紋生成與更新
+        if (inWater && horizSpeed > 0.6) {
+          rippleTimer -= dt;
+          if (rippleTimer <= 0) {
+            spawnWaterRipple(nPx, nPz);
+            rippleTimer = 0.28;
+          }
+        }
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const rp = ripples[i];
+          rp.age += dt;
+          if (rp.age >= rp.maxAge) {
+            scene.remove(rp.mesh);
+            rp.mesh.material.dispose();
+            ripples.splice(i, 1);
+          } else {
+            const t = rp.age / rp.maxAge;
+            rp.mesh.scale.setScalar(1 + t * 4.4);
+            rp.mesh.material.opacity = (1 - t) * 0.6;
+          }
+        }
+
+        // 第三人稱平滑跟隨相機（含地形與石頭防穿模）
+        camDist += (desiredCamDist - camDist) * (1 - Math.exp(-10 * dt));
+        const desiredTarget = new THREE.Vector3(nPx, nFeetY + 1.55, nPz);
+        currentTarget.lerp(desiredTarget, 1 - Math.exp(-12 * dt));
+
+        const horizDist = Math.cos(camPitch) * camDist;
+        const desiredCam = new THREE.Vector3(
+          currentTarget.x + Math.sin(camYaw) * horizDist,
+          currentTarget.y + Math.sin(camPitch) * camDist,
+          currentTarget.z + Math.cos(camYaw) * horizDist
+        );
+
+        // 避免鏡頭鑽入地底或山坡
+        const camGround = getTerrainHeight(desiredCam.x, desiredCam.z) + 1.1;
+        if (desiredCam.y < camGround) desiredCam.y = camGround;
+
+        // 避免鏡頭停在巨石內部
+        for (let i = 0; i < solidRocks.length; i++) {
+          const r = solidRocks[i];
+          const dx = desiredCam.x - r.x;
+          const dy = desiredCam.y - r.y;
+          const dz = desiredCam.z - r.z;
+          const d = Math.hypot(dx, dy, dz);
+          const minD = r.r + 0.85;
+          if (d < minD && d > 0.001) {
+            const push = (minD - d) / d;
+            desiredCam.x += dx * push;
+            desiredCam.y += dy * push;
+            desiredCam.z += dz * push;
+          }
+        }
+
+        currentCamPos.lerp(desiredCam, 1 - Math.exp(-9.5 * dt));
+        camera.position.copy(currentCamPos);
+        camera.lookAt(currentTarget);
+
+        // 讓太陽光陰影盒跟隨主角（保持高解析度柔和陰影）
+        sunLight.position.set(
+          nPx + activePreset.sunDir.x * 75,
+          nPy + activePreset.sunDir.y * 75,
+          nPz + activePreset.sunDir.z * 75
+        );
+        sunLight.target.position.set(nPx, nPy, nPz);
+
+        // 環境微動態：水流、雲朵、微風樹梢、陽光微塵
+        waterUniforms.uTime.value = elapsedTime;
+        skyDome.position.set(nPx, 0, nPz);
+
+        for (const c of clouds) {
+          c.position.x += c.userData.speed * dt;
+          if (c.position.x > 165) c.position.x = -165;
+        }
+        for (const t of trees) {
+          t.foliage.rotation.z = Math.sin(elapsedTime * 1.1 + t.phase) * 0.022;
+        }
+        dustPoints.position.set(nPx + Math.sin(elapsedTime * 0.25) * 1.2, Math.max(0, nFeetY - 2), nPz);
+
+        // 更新左上角羅盤與座標 HUD
+        const deg = (((-camYaw * 180) / Math.PI) % 360 + 360) % 360;
+        const dirIdx = Math.round(deg / 45) % 8;
+        hudDir.textContent = DIRECTIONS[dirIdx];
+        hudDeg.textContent = `${Math.round(deg)}°`;
+        hudCoords.textContent = `X ${Math.round(nPx)} · Z ${Math.round(nPz)} · 海拔 ${nFeetY.toFixed(1)}m`;
+
+        let locText = "草地漫步";
+        if (onBridge) locText = "木橋通行";
+        else if (inWater) locText = "涉水渡河";
+        else if (nFeetY > 21) locText = "高山雪境";
+        else if (nFeetY > 11) locText = "山脈登高";
+        else if (nFeetY < WATER_LEVEL + 1.0) locText = "河岸砂礫";
+        hudStatus.textContent = !isGrounded ? "騰空躍起" : isSprinting ? `${locText} · 奔跑` : locText;
+
+        drawMinimap(nPx, nPz);
+        renderer.render(scene, camera);
+      }
+
+      animate();
+    })();
+  </script>
+</body>
+</html>
