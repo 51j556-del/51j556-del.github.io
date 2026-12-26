@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- Open Graph 標籤 (優化 LINE/FB 分享預覽) -->
+    <title>2027 丁未羊年 - 迎春納福</title>
+    <meta property="og:title" content="2027 丁未羊年 - 迎春納福">
+    <meta property="og:description" content="新的一年，願您心想事成，好運連連。點擊開啟專屬新年好運、製作賀卡與祈福！">
+    <!-- 建議上線後替換為真實的圖片網址 -->
+    <meta property="og:image" content="https://images.unsplash.com/photo-1549887552-cb1071d3e5ca?q=80&w=1200&auto=format&fit=crop">
+    <meta property="og:type" content="website">
+
+    <!-- Tailwind CSS (正式上線時建議改用編譯後的 CSS) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- Supabase JS SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- html2canvas (用於下載圖片) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        cny: {
+                            red: '#B91C1C',
+                            darkred: '#7F1D1D',
+                            gold: '#FBBF24',
+                            lightgold: '#FDE68A',
+                        }
+                    },
+                    fontFamily: {
+                        'serif': ['"Noto Serif TC"', 'serif'],
+                        'sans': ['"Noto Sans TC"', 'sans-serif'],
+                    },
+                    animation: {
+                        'float': 'float 3s ease-in-out infinite',
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'fade-in-up': 'fadeInUp 0.5s ease-out forwards',
+                        'shake': 'shake 0.5s cubic-bezier(.36,.07,.19,.97) both',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        },
+                        fadeInUp: {
+                            '0%': { opacity: '0', transform: 'translateY(20px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                        shake: {
+                            '10%, 90%': { transform: 'translate3d(-1px, 0, 0)' },
+                            '20%, 80%': { transform: 'translate3d(2px, 0, 0)' },
+                            '30%, 50%, 70%': { transform: 'translate3d(-4px, 0, 0)' },
+                            '40%, 60%': { transform: 'translate3d(4px, 0, 0)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #7F1D1D 0%, #B91C1C 50%, #991B1B 100%);
+            color: #FEF3C7;
+            overflow-x: hidden;
+            font-family: 'Noto Sans TC', sans-serif;
+        }
+        h1, h2, h3, .font-serif {
+            font-family: 'Noto Serif TC', serif;
+        }
+        
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(253, 230, 138, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+        }
+
+        .btn-gold-glow {
+            background: linear-gradient(to right, #F59E0B, #FBBF24);
+            color: #7F1D1D;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(251, 191, 36, 0.3);
+        }
+        .btn-gold-glow:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(251, 191, 36, 0.5);
+            background: linear-gradient(to right, #FBBF24, #FCD34D);
+        }
+
+        #particles-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        .modal {
+            display: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .modal.active {
+            display: flex;
+            opacity: 1;
+        }
+        
+        .fortune-result-enter {
+            animation: fadeInUp 0.8s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center relative">
+
+    <canvas id="particles-canvas"></canvas>
+
+    <main class="w-full max-w-4xl px-4 py-12 flex flex-col items-center justify-center z-10 text-center animate-fade-in-up">
+        <header class="mb-16">
+            <div class="inline-block mb-4 px-4 py-1 border border-cny-gold rounded-full text-cny-lightgold text-sm tracking-widest bg-black/20 glass-panel">
+                2027 丁未羊年
+            </div>
+            <!-- 優化電腦版標題間距 -->
+            <h1 class="text-5xl md:text-7xl font-black font-serif text-transparent bg-clip-text bg-gradient-to-b from-yellow-200 via-cny-gold to-yellow-600 mb-6 drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)] animate-float">
+                迎春納福<span class="hidden md:inline">&nbsp;&nbsp;&nbsp;</span><br class="md:hidden">歲歲平安
+            </h1>
+            <p class="text-lg md:text-xl text-amber-100 font-light tracking-wide max-w-2xl mx-auto drop-shadow-md">
+                新的一年，願您心想事成，好運連連。<br>點擊下方按鈕，開啟您的專屬新年好運！
+            </p>
+        </header>
+
+        <nav class="grid grid-cols-1 md:grid-cols-3 gap-6 w-full max-w-3xl">
+            <button onclick="openModal('modal-fortune')" class="glass-panel p-6 rounded-2xl flex flex-col items-center justify-center gap-4 hover:bg-white/20 transition-all duration-300 group cursor-pointer border border-transparent hover:border-cny-gold/50">
+                <div class="w-16 h-16 rounded-full bg-gradient-to-br from-cny-gold to-yellow-600 flex items-center justify-center text-cny-darkred text-2xl group-hover:scale-110 transition-transform shadow-lg">
+                    <i class="fa-solid fa-box-open"></i>
+                </div>
+                <div>
+                    <h2 class="text-xl font-bold text-cny-lightgold mb-1">抽一支趣味籤</h2>
+                    <p class="text-sm text-amber-200/70">預測您的新年好運勢</p>
+                </div>
+            </button>
+
+            <button onclick="openModal('modal-card')" class="glass-panel p-6 rounded-2xl flex flex-col items-center justify-center gap-4 hover:bg-white/20 transition-all duration-300 group cursor-pointer border border-transparent hover:border-cny-gold/50">
+                <div class="w-16 h-16 rounded-full bg-gradient-to-br from-cny-gold to-yellow-600 flex items-center justify-center text-cny-darkred text-2xl group-hover:scale-110 transition-transform shadow-lg">
+                    <i class="fa-solid fa-envelope-open-text"></i>
+                </div>
+                <div>
+                    <h2 class="text-xl font-bold text-cny-lightgold mb-1">做一張新年賀卡</h2>
+                    <p class="text-sm text-amber-200/70">傳遞溫暖祝福給親友</p>
+                </div>
+            </button>
+
+            <button onclick="openModal('modal-wish')" class="glass-panel p-6 rounded-2xl flex flex-col items-center justify-center gap-4 hover:bg-white/20 transition-all duration-300 group cursor-pointer border border-transparent hover:border-cny-gold/50">
+                <div class="w-16 h-16 rounded-full bg-gradient-to-br from-cny-gold to-yellow-600 flex items-center justify-center text-cny-darkred text-2xl group-hover:scale-110 transition-transform shadow-lg">
+                    <i class="fa-solid fa-paper-plane"></i>
+                </div>
+                <div>
+                    <h2 class="text-xl font-bold text-cny-lightgold mb-1">寫一個新年願望</h2>
+                    <p class="text-sm text-amber-200/70">將期盼掛上祈福牆</p>
+                </div>
+            </button>
+        </nav>
+    </main>
+
+    <footer class="absolute bottom-4 w-full text-center text-amber-200/50 text-xs">
+        &copy; 2027 新年快樂・May the Joy Be With You.
+    </footer>
+
+    <!-- 1. 抽籤 Modal -->
+    <div id="modal-fortune" class="modal fixed inset-0 z-50 items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div class="bg-gradient-to-b from-cny-red to-cny-darkred rounded-3xl w-full max-w-md p-8 relative border-2 border-cny-gold shadow-[0_0_40px_rgba(251,191,36,0.2)] text-center overflow-hidden">
+            <button onclick="closeModal('modal-fortune')" class="absolute top-4 right-4 text-amber-200 hover:text-white text-xl">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <h3 class="text-3xl font-serif text-cny-gold mb-6 border-b border-cny-gold/30 pb-4">求新年好運籤</h3>
+            
+            <div id="fortune-action-area" class="py-8">
+                <div id="fortune-tube" class="text-6xl text-cny-gold mb-8">
+                    <i class="fa-solid fa-box-archive"></i>
+                </div>
+                <p class="text-amber-100 mb-6">誠心默念您的願望，然後點擊下方按鈕</p>
+                <button onclick="drawFortune()" class="btn-gold-glow px-8 py-3 rounded-full font-bold text-lg w-full">
+                    開始抽籤 <i class="fa-solid fa-hand-sparkles ml-2"></i>
+                </button>
+            </div>
+
+            <div id="fortune-result-area" class="hidden py-4 flex flex-col items-center">
+                <div class="min-w-[4rem] px-3 h-8 bg-cny-gold text-cny-darkred font-bold rounded flex items-center justify-center mb-4 text-xl shadow-md" id="fortune-level">大吉</div>
+                <div class="bg-white/10 p-6 rounded-xl border border-cny-gold/30 w-full mb-6">
+                    <p id="fortune-text" class="text-2xl font-serif text-white leading-relaxed tracking-wider"></p>
+                </div>
+                <p id="fortune-desc" class="text-amber-200/80 text-sm mb-6"></p>
+                <button onclick="resetFortune()" class="text-cny-lightgold hover:text-white underline text-sm">
+                    再抽一次
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. 賀卡 Modal -->
+    <div id="modal-card" class="modal fixed inset-0 z-50 items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div class="bg-stone-50 rounded-3xl w-full max-w-lg relative border-4 border-cny-red shadow-2xl flex flex-col max-h-[90vh]">
+            <button onclick="closeModal('modal-card')" class="absolute top-4 right-4 text-gray-400 hover:text-cny-red text-xl z-10">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            
+            <div class="p-6 md:p-8 overflow-y-auto no-scrollbar">
+                <h3 class="text-2xl font-serif text-cny-darkred mb-4 text-center font-bold">製作新年賀卡</h3>
+                
+                <div id="card-form-area" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-1">收件人</label>
+                        <input type="text" id="card-to" placeholder="親愛的朋友" class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-cny-red focus:border-cny-red text-gray-800">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-1">祝福語</label>
+                        <!-- 加入 maxlength 防止無意義超長內容，並保留空間 -->
+                        <textarea id="card-msg" rows="4" maxlength="150" placeholder="祝你新的一年財源廣進，平安健康！" class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-cny-red focus:border-cny-red text-gray-800 resize-none"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-1">您的署名</label>
+                        <input type="text" id="card-from" placeholder="您的名字" class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-cny-red focus:border-cny-red text-gray-800">
+                    </div>
+                    <button onclick="generateCard()" class="btn-gold-glow px-8 py-3 rounded-xl font-bold text-lg w-full mt-4 text-cny-darkred">
+                        預覽賀卡 <i class="fa-solid fa-wand-magic-sparkles ml-2"></i>
+                    </button>
+                </div>
+
+                <div id="card-preview-area" class="hidden flex flex-col items-center">
+                    <!-- 修正高度，改為 min-h 隨內容增高，避免文字被裁切 -->
+                    <div id="card-element" class="w-full relative rounded-lg shadow-lg border border-gray-200 mt-2 bg-gradient-to-br from-red-600 to-red-800 p-6 flex flex-col justify-between min-h-[400px]">
+                        <div class="absolute inset-0 opacity-10 pointer-events-none" style="background-image: radial-gradient(#FCD34D 2px, transparent 2px); background-size: 20px 20px;"></div>
+                        
+                        <div class="relative z-10 text-left">
+                            <h4 class="text-xl font-serif text-amber-200 mb-4">TO: <span id="preview-to" class="font-bold text-white"></span></h4>
+                            <p id="preview-msg" class="text-lg text-white font-serif leading-relaxed mb-8 whitespace-pre-wrap break-words"></p>
+                        </div>
+                        
+                        <div class="relative z-10 text-right mt-auto">
+                            <p class="text-amber-200 font-serif">FROM: <span id="preview-from" class="font-bold text-white text-xl"></span></p>
+                            <p class="text-xs text-amber-200/70 mt-2">2027 Happy Lunar New Year</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex flex-col gap-3 w-full mt-6">
+                        <div class="flex gap-4 w-full">
+                            <button onclick="downloadCard()" class="flex-1 btn-gold-glow px-4 py-2 rounded-lg font-bold text-cny-darkred text-sm md:text-base">
+                                下載圖片 <i class="fa-solid fa-download ml-1"></i>
+                            </button>
+                            <button id="copy-btn" onclick="shareCard()" class="flex-1 btn-gold-glow px-4 py-2 rounded-lg font-bold text-cny-darkred text-sm md:text-base">
+                                複製內容 <i class="fa-solid fa-copy ml-1"></i>
+                            </button>
+                        </div>
+                        <button onclick="editCard()" class="w-full px-4 py-2 rounded-lg border border-gray-300 text-gray-600 font-bold hover:bg-gray-100 transition">
+                            返回修改
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. 願望 Modal -->
+    <div id="modal-wish" class="modal fixed inset-0 z-50 items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div class="bg-gradient-to-br from-amber-900 to-cny-darkred rounded-3xl w-full max-w-2xl relative border border-cny-gold/40 shadow-2xl flex flex-col h-[80vh] md:h-[600px]">
+            <button onclick="closeModal('modal-wish')" class="absolute top-4 right-4 text-amber-200 hover:text-white text-xl z-10">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            
+            <div class="p-6 md:p-8 flex flex-col h-full">
+                <h3 class="text-3xl font-serif text-cny-gold mb-2 text-center">新年祈福牆</h3>
+                <p class="text-amber-100/70 text-sm text-center mb-6">寫下心願，點亮新的一年</p>
+                
+                <div id="wish-wall" class="flex-1 overflow-y-auto no-scrollbar flex flex-wrap content-start gap-3 p-2 mb-6">
+                    <!-- 動態生成 -->
+                </div>
+
+                <div class="mt-auto bg-black/30 p-2 md:p-4 rounded-2xl flex gap-2 border border-white/10 backdrop-blur-md">
+                    <input type="text" id="wish-input" maxlength="30" placeholder="寫下你的新年願望 (最多30字)..." class="flex-1 bg-transparent text-white px-4 py-2 outline-none placeholder-amber-200/50">
+                    <button id="submit-wish-btn" onclick="submitWish()" class="btn-gold-glow px-6 py-2 rounded-xl font-bold text-cny-darkred whitespace-nowrap">
+                        掛上 <i class="fa-solid fa-paper-plane ml-1"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ================= 1. 背景粒子 =================
+        const canvas = document.getElementById('particles-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 3 + 1;
+                this.speedY = Math.random() * 1 + 0.5;
+                this.speedX = (Math.random() - 0.5) * 1;
+                this.color = Math.random() > 0.5 ? 
+                    `rgba(251, 191, 36, ${Math.random() * 0.5 + 0.2})` :
+                    `rgba(239, 68, 68, ${Math.random() * 0.5 + 0.2})`;
+            }
+            update() {
+                this.y += this.speedY;
+                this.x += this.speedX;
+                if (this.y > canvas.height) {
+                    this.y = -10;
+                    this.x = Math.random() * canvas.width;
+                }
+            }
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function initParticles() {
+            particles = [];
+            let numParticles = window.innerWidth < 768 ? 50 : 100;
+            for (let i = 0; i < numParticles; i++) {
+                particles.push(new Particle());
+            }
+        }
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for (let i = 0; i < particles.length; i++) {
+                particles[i].update();
+                particles[i].draw();
+            }
+            requestAnimationFrame(animateParticles);
+        }
+        initParticles();
+        animateParticles();
+
+        // ================= 2. Modal =================
+        function openModal(id) {
+            const modal = document.getElementById(id);
+            modal.style.display = 'flex';
+            void modal.offsetWidth; 
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+        function closeModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.remove('active');
+            setTimeout(() => {
+                modal.style.display = 'none';
+                document.body.style.overflow = '';
+            }, 300);
+            if (id === 'modal-fortune') resetFortune();
+            if (id === 'modal-card') editCard();
+        }
+        window.onclick = function(event) {
+            if (event.target.classList.contains('modal')) closeModal(event.target.id);
+        };
+
+        // ================= 3. 抽籤邏輯 (優化比例與去除重複) =================
+        const fortunesRaw = `
+1. 【大吉】鴻運當頭，萬事勝意。
+2. 【大吉】紫氣東來，福星高照。
+3. 【大吉】飛龍在天，前程似錦。
+4. 【大吉】金玉滿堂，富貴盈門。
+5. 【大吉】喜從天降，心想事成。
+6. 【大吉】一帆風順，步步高升。
+7. 【大吉】貴人相助，逢凶化吉。
+8. 【大吉】春風得意，馬到成功。
+9. 【大吉】吉星高照，萬象更新。
+10. 【大吉】花開富貴，竹報平安。
+11. 【大吉】時來運轉，大展宏圖。
+12. 【大吉】五福臨門，六六大順。
+13. 【大吉】才華橫溢，名利雙收。
+14. 【大吉】財源廣進，日進斗金。
+15. 【大吉】如魚得水，左右逢源。
+16. 【大吉】瑞氣盈門，闔家安康。
+17. 【大吉】順風順水，所向披靡。
+18. 【大吉】龍騰虎躍，氣勢如虹。
+19. 【大吉】天賜良機，一舉成名。
+20. 【大吉】福壽雙全，百事可樂。
+21. 【大吉】鵬程萬里，直上青雲。
+22. 【大吉】喜氣洋洋，好運連連。
+23. 【大吉】旗開得勝，無往不利。
+24. 【大吉】風調雨順，五穀豐登。
+25. 【大吉】前途無量，光芒萬丈。
+26. 【大吉】福氣滿盈，吉星高照。
+27. 【大吉】福祿壽喜，樣樣俱全。
+28. 【大吉】登高望遠，視野大開。
+29. 【大吉】喜上眉梢，笑口常開。
+30. 【大吉】勢如破竹，所求皆得。
+31. 【上上吉】錦上添花，好上加好。
+32. 【上上吉】日新月異，突飛猛進。
+33. 【上上吉】八方來財，四海昇平。
+34. 【上上吉】萬事如意，順心遂願。
+35. 【上上吉】朝氣蓬勃，煥然一新。
+36. 【上上吉】得天獨厚，運勢長紅。
+37. 【上上吉】碩果纍纍，滿載而歸。
+38. 【上上吉】風華正茂，大放異彩。
+39. 【上上吉】雙喜臨門，好事成雙。
+40. 【上上吉】雲開見日，光明在前。
+41. 【中吉】百尺竿頭，更進一步。
+42. 【中吉】財運亨通，一本萬利。
+43. 【中吉】福慧雙修，諸事圓滿。
+44. 【中吉】和氣生財，人緣極佳。
+45. 【中吉】意氣風發，勇往直前。
+46. 【中吉】天道酬勤，功不唐捐。
+47. 【中吉】神采飛揚，活力滿滿。
+48. 【中吉】欣欣向榮，生機勃勃。
+49. 【中吉】眾星捧月，備受肯定。
+50. 【中吉】金榜題名，獨占鰲頭。
+51. 【中吉】風生水起，勢不可擋。
+52. 【中吉】福澤綿長，歲歲平安。
+53. 【中吉】得道多助，諸事順遂。
+54. 【中吉】良辰美景，賞心樂事。
+55. 【中吉】出類拔萃，脫穎而出。
+56. 【中吉】平安喜樂，無憂無慮。
+57. 【中吉】好運爆棚，驚喜不斷。
+58. 【中吉】心曠神怡，神清氣爽。
+59. 【中吉】大吉大利，事事順心。
+60. 【中吉】前程萬里，未來可期。
+61. 【中吉】吉人天相，萬事無憂。
+62. 【中吉】財源滾滾，富足有餘。
+63. 【中吉】學業有成，智慧大開。
+64. 【中吉】事業騰飛，蒸蒸日上。
+65. 【中吉】家庭和睦，幸福美滿。
+66. 【中吉】身體健康，龍馬精神。
+67. 【中吉】愛情甜蜜，百年好合。
+68. 【中吉】友情長存，知音相伴。
+69. 【中吉】靈感泉湧，創意無限。
+70. 【中吉】契機已到，大顯身手。
+71. 【小吉】水到渠成，自然圓滿。
+72. 【小吉】福至心靈，一點就通。
+73. 【小吉】喜氣盈庭，歡聲笑語。
+74. 【小吉】一鳴驚人，聲名遠播。
+75. 【小吉】運籌帷幄，決勝千里。
+76. 【小吉】海闊天空，任你遨遊。
+77. 【小吉】星光熠熠，耀眼奪目。
+78. 【小吉】順理成章，水漲船高。
+79. 【小吉】春暖花開，萬物復甦。
+80. 【小吉】得心應手，遊刃有餘。
+81. 【小吉】福星伴行，一路暢通。
+82. 【小吉】氣象萬千，宏圖大展。
+83. 【小吉】事事如意，所求皆滿。
+84. 【小吉】好運常伴，福氣滿滿。
+85. 【小吉】風光無限，喜事連連。
+86. 【小吉】乘風破浪，前途光明。
+87. 【小吉】能量滿格，所向無敵。
+88. 【小吉】天時地利，人和俱備。
+89. 【小吉】金光閃閃，好運降臨。
+90. 【小吉】步步蓮花，處處生機。
+91. 【吉】笑口常開，福運亨通。
+92. 【吉】大獲全勝，凱旋而歸。
+93. 【吉】吉慶有餘，年年高升。
+94. 【吉】順心如意，福壽安康。
+95. 【吉】瑞雪兆豐年，好運在眼前。
+96. 【吉】開門見喜，日日生財。
+97. 【吉】百事大吉，萬事亨通。
+98. 【吉】福海壽山，永保安康。
+99. 【吉】天賜鴻福，喜樂安寧。
+100. 【吉】圓圓滿滿，大吉大利。
+101. 【上上吉】漸入佳境，越走越順。
+102. 【上上吉】穩中求勝，厚積薄發。
+103. 【上上吉】貴人指路，豁然開朗。
+104. 【上上吉】柳暗花明，又見一村。
+105. 【上上吉】耕耘有獲，付出見效。
+106. 【上上吉】順勢而為，事半功倍。
+107. 【上上吉】蓄勢待發，一躍而起。
+108. 【上上吉】心誠則靈，所求有望。
+109. 【上上吉】和順致祥，家宅安寧。
+110. 【上上吉】吉星照臨，小有驚喜。
+111. 【上上吉】乘風破浪，勇攀高峰。
+112. 【上上吉】智慧增長，抉擇明智。
+113. 【上上吉】人緣和諧，得道多助。
+114. 【上上吉】財運平穩，略有盈餘。
+115. 【上上吉】精力充沛，效率倍增。
+116. 【上上吉】逢山開路，遇水搭橋。
+117. 【上上吉】喜訊將至，靜候佳音。
+118. 【上上吉】目標明確，穩步前行。
+119. 【上上吉】機遇敲門，把握當下。
+120. 【上上吉】晴空萬里，心情舒暢。
+121. 【上上吉】精進不休，更上層樓。
+122. 【上上吉】良師益友，相伴左右。
+123. 【上上吉】信心倍增，勇於突破。
+124. 【上上吉】好運醞釀，即將開花。
+125. 【上上吉】安居樂業，歲月靜好。
+126. 【中吉】腳踏實地，步步為營。
+127. 【中吉】先苦後甘，終見彩虹。
+128. 【中吉】守得雲開，終見月明。
+129. 【中吉】細水長流，福澤不絕。
+130. 【中吉】謙受益，滿招損，保持初心。
+131. 【中吉】不疾不徐，自有節奏。
+132. 【中吉】小試身手，初見成效。
+133. 【中吉】心態平和，萬事皆順。
+134. 【中吉】積少成多，聚沙成塔。
+135. 【中吉】轉角遇到愛與好運。
+136. 【中吉】勤能補拙，努力必有回報。
+137. 【中吉】保持好奇，發現新機。
+138. 【中吉】與人為善，福報自來。
+139. 【中吉】條理分明，井然有序。
+140. 【中吉】思緒清晰，難題迎刃而解。
+141. 【中吉】凡事預則立，準備充分必勝。
+142. 【中吉】風平浪靜，安穩度日。
+143. 【中吉】小有收穫，值得慶賀。
+144. 【中吉】靈活應變，化險為夷。
+145. 【中吉】知足常樂，幸福就在身邊。
+146. 【中吉】專注當下，自然水到渠成。
+147. 【中吉】多聽多看，貴言相助。
+148. 【中吉】循序漸進，日積月累。
+149. 【中吉】心懷感恩，好運加倍。
+150. 【中吉】遠離煩憂，自在前行。
+151. 【中吉】微風拂面，舒適宜人。
+152. 【中吉】新嘗試帶來新氣象。
+153. 【中吉】合作愉快，雙贏局面。
+154. 【中吉】誠信待人，口碑載道。
+155. 【中吉】調整步伐，再創佳績。
+156. 【中吉】靈光一閃，妙計自生。
+157. 【中吉】健康第一，作息規律即大福。
+158. 【中吉】學習新知，視野更廣。
+159. 【中吉】有捨有得，格局打開。
+160. 【中吉】保持熱情，好事正在路上。
+161. 【中吉】沉住氣，好戲在後頭。
+162. 【中吉】點滴累積，終成江海。
+163. 【中吉】明辨是非，遠離小人。
+164. 【中吉】勇於表達，獲得理解。
+165. 【中吉】適時休息，為了走更遠的路。
+166. 【中吉】順其自然，反而有驚喜。
+167. 【中吉】舊事圓滿，新篇開啟。
+168. 【中吉】心寬體胖，笑看風雲。
+169. 【中吉】耐心等待，花期將至。
+170. 【中吉】主動作為，好運跟隨。
+171. 【中吉】細節決定成敗，用心即勝。
+172. 【中吉】多笑一笑，福氣就到。
+173. 【中吉】化繁為簡，輕鬆過關。
+174. 【中吉】信任自己，你比想像中強大。
+175. 【中吉】穩紮穩打，基礎牢固。
+176. 【中吉】善用時間，事半功倍。
+177. 【中吉】溫暖待人，收穫真情。
+178. 【中吉】方向正確，不怕路遠。
+179. 【中吉】放下執念，海闊天空。
+180. 【中吉】小確幸接連不斷。
+181. 【中吉】保持善良，自有天佑。
+182. 【中吉】冷靜思考，做出最佳選擇。
+183. 【中吉】一分耕耘，一分收穫。
+184. 【中吉】陽光總在風雨後。
+185. 【中吉】樂觀積極，好運磁場強大。
+186. 【中吉】量力而為，步步安穩。
+187. 【中吉】溝通順暢，誤會冰釋。
+188. 【中吉】勇於嘗試，不留遺憾。
+189. 【中吉】平安是福，平淡是真。
+190. 【中吉】理財有道，開源節流。
+191. 【中吉】靜水流深，內在充實。
+192. 【中吉】遇到困難，轉個彎就過了。
+193. 【中吉】心態年輕，天天開心。
+194. 【中吉】凡事往好處想，好事就會發生。
+195. 【中吉】持之以恆，鐵杵磨成針。
+196. 【中吉】生活有味，自在隨心。
+197. 【中吉】逢凶化吉，有驚無險。
+198. 【中吉】不負時光，不負自己。
+199. 【中吉】春風化雨，潤物無聲。
+200. 【中吉】穩穩幸福，未來明朗。
+201. 【小吉】平安喜樂，即是好年。
+202. 【小吉】今日宜微笑，好運會敲門。
+203. 【小吉】小有進帳，請自己吃頓好的。
+204. 【小吉】出門遇貴人，問路都順心。
+205. 【小吉】睡個好覺，精神百倍。
+206. 【小吉】舊友聯絡，帶來好消息。
+207. 【小吉】心平氣和，萬事無礙。
+208. 【小吉】多喝溫水，身體健康最重要。
+209. 【小吉】凡事慢半拍，反而更穩妥。
+210. 【小吉】整理環境，好運自然進門。
+211. 【小吉】讀一本好書，收穫滿滿靈感。
+212. 【小吉】今日宜放鬆，給自己放個假。
+213. 【小吉】天氣晴朗，適合出門走走。
+214. 【小吉】小目標達成，給自己掌聲。
+215. 【小吉】少說多做，實力會說話。
+216. 【小吉】保持好奇心，生活處處有驚喜。
+217. 【小吉】對人真誠，收穫溫暖回應。
+218. 【小吉】飲食均衡，元氣滿滿每一天。
+219. 【小吉】不與人爭，清靜自在。
+220. 【小吉】遇事不慌，冷靜就能解決。
+221. 【小吉】今日適合聽音樂，心情愉悅。
+222. 【小吉】斷捨離成功，空間與心靈都清爽。
+223. 【小吉】學到一個實用小技巧。
+224. 【小吉】準時完成任務，輕鬆無負擔。
+225. 【小吉】買到心儀已久的小東西。
+226. 【小吉】家人平安，就是最大的福氣。
+227. 【小吉】多看別人的優點，心情更美麗。
+228. 【小吉】運動流汗，煩惱全消。
+229. 【小吉】早睡早起，好運自然來。
+230. 【小吉】凡事留有餘地，進退自如。
+231. 【小吉】一杯熱茶，溫暖整個下午。
+232. 【小吉】靈感突然降臨，快記下來。
+233. 【小吉】今日宜讚美他人，福氣回流。
+234. 【小吉】平平淡淡，安安穩穩。
+235. 【小吉】塞翁失馬，焉知非福。
+236. 【小吉】換個角度看問題，瞬間釋懷。
+237. 【小吉】保持整潔，好運喜歡乾淨的地方。
+238. 【小吉】吃飽穿暖，無病無災。
+239. 【小吉】適度偷懶，也是充電的一種。
+240. 【小吉】今日運氣不錯，抽獎可以試試看。
+241. 【小吉】跟朋友聊天，笑到肚子痛。
+242. 【小吉】不急不躁，時間會給出答案。
+243. 【小吉】發現一家好吃的新店。
+244. 【小吉】心情平靜，如湖水般清澈。
+245. 【小吉】專心做好一件事，就已經很棒。
+246. 【小吉】多曬太陽，補充正能量。
+247. 【小吉】忘掉昨天的不開心，今天重新開始。
+248. 【小吉】小進步也是進步，繼續保持。
+249. 【小吉】和氣待人，處處是風景。
+250. 【小吉】安全第一，出門一路順風。
+251. 【吉】平平安安，就是福。
+252. 【吉】日日是好日，時時是好時。
+253. 【吉】心安處，即是歸處。
+254. 【吉】知足者常樂，能忍者自安。
+255. 【吉】一切都是最好的安排。
+256. 【吉】歲月安好，無風無浪。
+257. 【吉】保持微笑，運氣不會太差。
+258. 【吉】順心而行，無愧於心。
+259. 【吉】簡單生活，快樂加倍。
+260. 【吉】安分守己，自得其樂。
+261. 【吉】靜待花開，不慌不忙。
+262. 【吉】凡事盡力，其餘交給時間。
+263. 【吉】清風明月，自在隨緣。
+264. 【吉】少欲則剛，無求則安。
+265. 【吉】身體無恙，便是晴天。
+266. 【吉】多一份耐心，少一份煩惱。
+267. 【吉】今日宜平靜，不宜大動干戈。
+268. 【吉】守住本心，不隨波逐流。
+269. 【吉】生活雖平淡，處處有微光。
+270. 【吉】珍惜眼前人，把握當下福。
+271. 【吉】不攀比，不焦慮，走自己的路。
+272. 【吉】吃得下、睡得著，就是神仙日子。
+273. 【吉】退一步海闊天空。
+274. 【吉】隨遇而安，處處皆安。
+275. 【吉】今日宜感恩，感謝身邊的一切。
+276. 【吉】沒有壞消息，就是好消息。
+277. 【吉】心中有光，就不怕路暗。
+278. 【吉】放慢腳步，欣賞沿途風景。
+279. 【吉】溫柔對待世界，世界也會溫柔待你。
+280. 【吉】小事不計較，大事不糊塗。
+281. 【吉】今日宜獨處，享受安靜時光。
+282. 【吉】只要在路上，就沒有到不了的遠方。
+283. 【吉】心態好，一切都好。
+284. 【吉】平順度日，福氣自存。
+285. 【吉】照顧好自己，就是對家人最好的回報。
+286. 【吉】不念過往，不畏將來。
+287. 【吉】保持善良，靜待佳音。
+288. 【吉】每一天都是全新的開始。
+289. 【吉】風吹過，煩惱也跟著散了。
+290. 【吉】安穩踏實，歲歲無憂。
+291. 【吉】心中無塵，自生歡喜。
+292. 【吉】順其自然，隨緣自在。
+293. 【吉】今日宜放空，讓大腦休息。
+294. 【吉】平凡之中見真章。
+295. 【吉】福氣不在遠方，就在你手中。
+296. 【吉】願你三冬暖，願你春不寒。
+297. 【吉】歲歲常歡愉，年年皆勝意。
+298. 【吉】平安順遂，萬事可期。
+299. 【吉】心存美好，必有迴響。
+300. 【吉】新年快樂，諸事吉祥。
+`;
+
+        const fortunes = fortunesRaw
+            .split('\n')
+            .map(line => line.trim())
+            .filter(line => /^\d+\./.test(line))
+            .map(line => {
+                const match = line.match(/【(.*?)】(.*)/);
+                if (match) {
+                    const level = match[1];
+                    const text = match[2].trim();
+                    let desc = '願你新的一年平安順心！';
+                    if (level.includes('大吉')) {
+                        desc = '氣勢最強、諸事順遂！';
+                    } else if (level.includes('中吉') || level.includes('上上吉')) {
+                        desc = '穩健上升、漸入佳境！';
+                    } else {
+                        desc = '平安順遂、日常小確幸！';
+                    }
+                    return { level, text, desc };
+                }
+                return null;
+            }).filter(Boolean);
+
+        let fortuneTimer = null;
+        function drawFortune() {
+            const tube = document.getElementById('fortune-tube');
+            const actionArea = document.getElementById('fortune-action-area');
+            const resultArea = document.getElementById('fortune-result-area');
+            const levelEl = document.getElementById('fortune-level');
+            const textEl = document.getElementById('fortune-text');
+            const descEl = document.getElementById('fortune-desc');
+
+            if (fortuneTimer) clearTimeout(fortuneTimer);
+            tube.classList.add('animate-shake');
+            
+            fortuneTimer = setTimeout(() => {
+                tube.classList.remove('animate-shake');
+                fortuneTimer = null;
+                
+                const randomIdx = Math.floor(Math.random() * fortunes.length);
+                const result = fortunes[randomIdx];
+
+                levelEl.textContent = result.level;
+                textEl.textContent = result.text;
+                descEl.textContent = result.desc;
+
+                actionArea.classList.add('hidden');
+                resultArea.classList.remove('hidden');
+                resultArea.classList.add('fortune-result-enter');
+            }, 1000);
+        }
+
+        function resetFortune() {
+            if (fortuneTimer) {
+                clearTimeout(fortuneTimer);
+                fortuneTimer = null;
+            }
+            document.getElementById('fortune-tube').classList.remove('animate-shake');
+            document.getElementById('fortune-action-area').classList.remove('hidden');
+            const resultArea = document.getElementById('fortune-result-area');
+            resultArea.classList.add('hidden');
+            resultArea.classList.remove('fortune-result-enter');
+        }
+
+        // ================= 4. 賀卡邏輯 =================
+        function generateCard() {
+            const to = document.getElementById('card-to').value.trim() || '朋友';
+            const msg = document.getElementById('card-msg').value.trim() || '祝你新的一年財源廣進，平安健康！萬事如意！';
+            const from = document.getElementById('card-from').value.trim() || '你的好友';
+
+            document.getElementById('preview-to').textContent = to;
+            document.getElementById('preview-msg').textContent = msg;
+            document.getElementById('preview-from').textContent = from;
+
+            document.getElementById('card-form-area').classList.add('hidden');
+            document.getElementById('card-preview-area').classList.remove('hidden');
+            document.getElementById('card-preview-area').classList.add('animate-fade-in-up');
+        }
+
+        function editCard() {
+            document.getElementById('card-form-area').classList.remove('hidden');
+            document.getElementById('card-preview-area').classList.add('hidden');
+            document.getElementById('card-preview-area').classList.remove('animate-fade-in-up');
+        }
+
+        let copyTimeout = null;
+        async function shareCard() {
+            const to = document.getElementById('preview-to').textContent;
+            const msg = document.getElementById('preview-msg').textContent;
+            const from = document.getElementById('preview-from').textContent;
+            
+            const shareText = `🧧【新年祝福】\n親愛的 ${to}：\n\n${msg}\n\n來自：${from}\n祝 2027 新年快樂！`;
+            const btn = document.getElementById('copy-btn');
+            const originalText = '複製內容 <i class="fa-solid fa-copy ml-1"></i>';
+
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(shareText);
+                } else {
+                    const textArea = document.createElement("textarea");
+                    textArea.value = shareText;
+                    document.body.appendChild(textArea);
+                    textArea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(textArea);
+                }
+
+                // 處理按鈕動畫與狀態
+                btn.innerHTML = '已複製 <i class="fa-solid fa-check ml-1"></i>';
+                // 移除漸層色，改套用明顯的綠色成功狀態
+                btn.classList.remove('btn-gold-glow', 'text-cny-darkred');
+                btn.classList.add('bg-green-100', 'text-green-800', 'border', 'border-green-400');
+                
+                if (copyTimeout) clearTimeout(copyTimeout);
+                copyTimeout = setTimeout(() => {
+                    btn.innerHTML = originalText;
+                    btn.classList.add('btn-gold-glow', 'text-cny-darkred');
+                    btn.classList.remove('bg-green-100', 'text-green-800', 'border', 'border-green-400');
+                    copyTimeout = null;
+                }, 2000);
+            } catch (err) {
+                alert('複製失敗，請手動複製內容。');
+            }
+        }
+
+        // 下載圖片 (使用 html2canvas)
+        async function downloadCard() {
+            const cardEl = document.getElementById('card-element');
+            try {
+                const canvas = await html2canvas(cardEl, { scale: 2, backgroundColor: null });
+                const link = document.createElement('a');
+                link.download = '2027_新年賀卡.png';
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            } catch (err) {
+                console.error('圖片生成失敗', err);
+                alert('圖片下載失敗，請稍後再試。');
+            }
+        }
+
+        // ================= 5. Supabase 即時祈福牆 =================
+        const SUPABASE_URL = 'https://ucdqlymtaqkstrbphslw.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_qiu1TbKFxQkVNo_TPNsH6w_BUHqHOWS';
+
+        const wishWall = document.getElementById('wish-wall');
+        const wishInput = document.getElementById('wish-input');
+        const defaultWishes = [
+            "希望全家平安健康 ❤️",
+            "考上理想的學校！",
+            "今年一定要脫單啦 😍",
+            "專案順利上線，年終翻倍",
+            "多存點錢去日本玩 ✈️"
+        ];
+
+        let supabaseClient = null;
+        let realtimeChannel = null;
+        let isSubmitting = false;
+        let myLastWishText = ""; // 紀錄自己送出的字串，避免跟即時更新重複
+
+        function createWishElement(text) {
+            const div = document.createElement('div');
+            const colors = [
+                'bg-red-500/20 border-red-400/50',
+                'bg-yellow-500/20 border-yellow-400/50',
+                'bg-orange-500/20 border-orange-400/50',
+                'bg-pink-500/20 border-pink-400/50'
+            ];
+            const randomColor = colors[Math.floor(Math.random() * colors.length)];
+            
+            div.className = `${randomColor} border text-white px-4 py-3 rounded-xl shadow-lg backdrop-blur-sm animate-fade-in-up flex-grow md:flex-grow-0 max-w-full break-words transition-transform duration-300 hover:scale-105`;
+            
+            const p = document.createElement('p');
+            p.className = 'font-sans text-sm md:text-base break-words';
+            p.textContent = text;
+            
+            div.appendChild(p);
+            return div;
+        }
+
+        function renderDefaultWishes() {
+            wishWall.innerHTML = '';
+            defaultWishes.forEach(text => {
+                wishWall.appendChild(createWishElement(text));
+            });
+        }
+
+        async function fetchWishes() {
+            if (!supabaseClient) {
+                renderDefaultWishes();
+                return;
+            }
+
+            const { data, error } = await supabaseClient
+                .from('wishes')
+                .select('id, text, created_at')
+                .order('created_at', { ascending: false })
+                .limit(200);
+
+            if (error) {
+                renderDefaultWishes();
+                return;
+            }
+
+            wishWall.innerHTML = '';
+            if (!data || data.length === 0) {
+                renderDefaultWishes();
+            } else {
+                data.forEach(wish => {
+                    wishWall.appendChild(createWishElement(wish.text));
+                });
+            }
+        }
+
+        function subscribeWishes() {
+            if (!supabaseClient) return;
+
+            if (realtimeChannel) {
+                supabaseClient.removeChannel(realtimeChannel);
+            }
+
+            realtimeChannel = supabaseClient
+                .channel('wishes-wall-realtime')
+                .on(
+                    'postgres_changes',
+                    // 改為僅監聽 INSERT 事件，且不再重刷全部畫面
+                    { event: 'INSERT', schema: 'public', table: 'wishes' },
+                    (payload) => {
+                        // 避免跟樂觀更新(Optimistic Update)重複渲染
+                        if (payload.new.text === myLastWishText) {
+                            myLastWishText = ""; 
+                            return; 
+                        }
+                        const newWish = createWishElement(payload.new.text);
+                        wishWall.insertBefore(newWish, wishWall.firstChild);
+                    }
+                )
+                .subscribe();
+        }
+
+        window.submitWish = async function() {
+            const text = wishInput.value.trim();
+            if (!text || isSubmitting) return;
+
+            // 樂觀更新 (Optimistic UI)：不管有沒有連線成功，先顯示在畫面上，提升體驗
+            const newWish = createWishElement(text);
+            wishWall.insertBefore(newWish, wishWall.firstChild);
+            wishInput.value = '';
+            wishWall.scrollTop = 0;
+
+            if (!supabaseClient) return;
+
+            const btn = document.getElementById('submit-wish-btn');
+            const originalHTML = btn.innerHTML;
+            isSubmitting = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+            btn.disabled = true;
+            myLastWishText = text; // 紀錄自己發送的
+
+            try {
+                const { error } = await supabaseClient.from('wishes').insert({ text });
+                if (error) {
+                    console.error('寫入失敗:', error);
+                    // 若需要嚴格防錯，可在失敗時移除剛剛 Optimistic Update 的項目
+                }
+            } catch (err) {
+                console.error('寫入異常:', err);
+            } finally {
+                isSubmitting = false;
+                btn.innerHTML = originalHTML;
+                btn.disabled = false;
+            }
+        };
+
+        wishInput.addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') window.submitWish();
+        });
+
+        (async function initWishWall() {
+            try {
+                if (window.supabase && typeof window.supabase.createClient === 'function') {
+                    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+                    await fetchWishes();
+                    subscribeWishes();
+                } else {
+                    renderDefaultWishes();
+                }
+            } catch (err) {
+                renderDefaultWishes();
+            }
+        })();
+    </script>
+</body>
+</html>
