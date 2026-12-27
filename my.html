@@ -591,7 +591,7 @@
       <h2>🎄 回顧聖誕節頁面</h2>
       <p class="section-text">點擊下方按鈕打開我之前做的聖誕節專屬頁面：</p>
       <div class="links">
-        <a class="btn" href="https://51j556-del.github.io/Christmas.html" target="_blank" rel="noopener noreferrer">前往聖誕節頁面</a>
+        <a class="btn" href="https://51j556-del.github.io/Christmas.html" target="_blank" rel="noopener noreferrer">前往聖誕節小卡編輯器</a>
       </div>
     </section>
 
@@ -738,97 +738,4 @@
         this.wind = Math.random() * 0.6 - 0.3;
         this.angle = Math.random() * Math.PI * 2;
         this.spin = (Math.random() - 0.5) * 0.04;
-        this.opacity = Math.random() * 0.45 + 0.3;
-        this.colorIndex = Math.floor(Math.random() * 3);
-      }
-
-      update() {
-        this.y += this.speed;
-        this.x += this.wind;
-        this.angle += this.spin;
-
-        if (this.y > height + 12) {
-          this.reset(false);
-        }
-        if (this.x > width + 10) this.x = -10;
-        if (this.x < -10) this.x = width + 10;
-      }
-
-      draw(palette) {
-        ctx.save();
-        ctx.translate(this.x, this.y);
-        ctx.rotate(this.angle);
-        ctx.fillStyle = `rgba(${palette[this.colorIndex]}, ${this.opacity})`;
-
-        if (this.isConfetti) {
-          ctx.fillRect(-this.size, -this.size * 0.55, this.size * 2, this.size * 1.1);
-        } else {
-          ctx.beginPath();
-          ctx.arc(0, 0, this.size, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.restore();
-      }
-    }
-
-    function initParticles() {
-      particles = [];
-      const count = window.innerWidth < 768 ? 55 : 110;
-      for (let i = 0; i < count; i++) {
-        particles.push(new FestiveParticle());
-      }
-    }
-
-    function animate() {
-      if (!effectEnabled) {
-        animationFrameId = null;
-        return;
-      }
-
-      ctx.clearRect(0, 0, width, height);
-      const isDark = document.body.classList.contains('dark');
-      const palette = isDark
-        ? ['253, 224, 71', '251, 191, 36', '248, 113, 113']
-        : ['217, 119, 6', '220, 38, 38', '245, 158, 11'];
-
-      particles.forEach(p => {
-        p.update();
-        p.draw(palette);
-      });
-
-      animationFrameId = requestAnimationFrame(animate);
-    }
-
-    function updateEffectUI() {
-      effectToggle.textContent = effectEnabled ? '🎆 暫停特效' : '🎆 開啟特效';
-    }
-
-    effectToggle.addEventListener('click', () => {
-      effectEnabled = !effectEnabled;
-      updateEffectUI();
-
-      if (effectEnabled) {
-        if (!animationFrameId) animate();
-      } else {
-        if (animationFrameId) {
-          cancelAnimationFrame(animationFrameId);
-          animationFrameId = null;
-        }
-        ctx.clearRect(0, 0, width, height);
-      }
-    });
-
-    window.addEventListener('resize', () => {
-      resize();
-      initParticles();
-    });
-
-    resize();
-    initParticles();
-    updateEffectUI();
-    if (effectEnabled) {
-      animate();
-    }
-  </script>
-</body>
-</html>
+        this.opacity = Math.random() * 0.45 +
