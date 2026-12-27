@@ -1,0 +1,2593 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2027 丁未羊年・過年小卡編輯器</title>
+
+  <!-- 載入節慶襯線體與清晰無襯線體 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;700;900&family=Playfair+Display:ital,wght@0,600;1,600&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    /* 基礎背景與字體設定（確保樣式載入瞬間即呈現溫潤年節氛圍） */
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Noto Sans TC', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      color: #fef3c7;
+      background:
+        radial-gradient(circle at 16% 10%, rgba(190, 38, 38, 0.5) 0%, rgba(69, 10, 10, 0) 44%),
+        radial-gradient(circle at 86% 12%, rgba(217, 155, 48, 0.25) 0%, rgba(69, 10, 10, 0) 38%),
+        radial-gradient(circle at 50% 94%, rgba(153, 27, 27, 0.35) 0%, rgba(28, 7, 7, 0) 48%),
+        linear-gradient(160deg, #3c0a0d 0%, #240608 50%, #170506 100%);
+      background-attachment: fixed;
+      overflow-x: hidden;
+    }
+
+    /* 節慶襯線標題字體 */
+    .font-serif-festive {
+      font-family: 'Noto Serif TC', 'Playfair Display', Georgia, serif;
+    }
+
+    /* 避免 SVG 在樣式載入前異常放大 */
+    svg {
+      flex-shrink: 0;
+    }
+
+    /* 金箔花瓣背景畫布 */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* 實體小卡陰影與平滑轉場 */
+    .card-shadow {
+      box-shadow:
+        0 28px 60px -16px rgba(0, 0, 0, 0.72),
+        0 0 0 1px rgba(255, 232, 179, 0.12) inset;
+    }
+
+    .card-transition {
+      transition: background 0.35s ease, color 0.35s ease, border-color 0.35s ease, aspect-ratio 0.3s ease, max-width 0.3s ease;
+    }
+
+    /* 傳統紅底斗方菱形裝飾 */
+    .diamond-seal {
+      transform: rotate(45deg);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+    }
+    .diamond-seal-inner {
+      transform: rotate(-45deg);
+    }
+
+    /* 小卡尺寸比例控制 */
+    .ratio-4x5 {
+      aspect-ratio: 4 / 5;
+      max-width: 470px;
+    }
+    .ratio-1x1 {
+      aspect-ratio: 1 / 1;
+      max-width: 490px;
+    }
+    .ratio-9x16 {
+      aspect-ratio: 9 / 16;
+      max-width: 345px;
+    }
+
+    /* 彈窗柔和進場動畫 */
+    @keyframes modalPop {
+      from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .modal-panel-animate {
+      animation: modalPop 0.22s ease-out forwards;
+    }
+
+    /* 提示訊息滑入動畫 */
+    @keyframes toastRise {
+      from {
+        opacity: 0;
+        transform: translate(-50%, 16px);
+      }
+      to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+    }
+    .toast-animate {
+      animation: toastRise 0.2s ease-out forwards;
+    }
+
+    /* 細緻自訂捲軸 */
+    .nice-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .nice-scroll::-webkit-scrollbar-thumb {
+      background: rgba(252, 211, 77, 0.28);
+      border-radius: 999px;
+    }
+    .nice-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    /* 橫向篩選列隱藏原生捲軸 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* 保底隱藏樣式 */
+    .hidden {
+      display: none;
+    }
+
+    /* 傳統印章方框質感 */
+    .seal-stamp {
+      writing-mode: horizontal-tb;
+      letter-spacing: 0.14em;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-300/30 selection:text-amber-100">
+  <!-- 背景飄落金箔與梅花花瓣畫布 -->
+  <canvas id="confettiCanvas" aria-hidden="true"></canvas>
+
+  <!-- 主頁面容器 -->
+  <div class="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-9">
+    <!-- 頂部標題與氛圍控制列 -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 sm:mb-7">
+      <div class="flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-red-600 to-red-900 border border-amber-300/55 shadow-lg flex items-center justify-center shrink-0">
+          <!-- 簡約紅燈籠圖示 -->
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <line x1="12" y1="2" x2="12" y2="5" stroke="#fcd34d" stroke-width="1.8" stroke-linecap="round" />
+            <rect x="9" y="4.5" width="6" height="2.2" rx="0.8" fill="#fcd34d" />
+            <ellipse cx="12" cy="12" rx="7" ry="5.5" fill="#dc2626" stroke="#fcd34d" stroke-width="1.4" />
+            <path d="M12 6.5V17.5" stroke="#fcd34d" stroke-width="1" stroke-opacity="0.7" />
+            <path d="M8.5 7.4C7.2 10 7.2 14 8.5 16.6" stroke="#fcd34d" stroke-width="0.9" stroke-opacity="0.6" />
+            <path d="M15.5 7.4C16.8 10 16.8 14 15.5 16.6" stroke="#fcd34d" stroke-width="0.9" stroke-opacity="0.6" />
+            <rect x="9" y="17.2" width="6" height="2" rx="0.7" fill="#fcd34d" />
+            <line x1="12" y1="19.2" x2="12" y2="22" stroke="#f59e0b" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="font-serif-festive text-2xl sm:text-3xl font-bold tracking-wide text-amber-100">
+              過年小卡編輯器
+            </h1>
+            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-300/20 border border-amber-300/45 text-amber-200">
+              2027 丁未羊年
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-amber-100/75 mt-0.5">
+            自由輸入名字、配色、斗方印章與排版，並即時管理多個賀詞版本
+          </p>
+        </div>
+      </div>
+
+      <!-- 氛圍開關：金箔飄落與五聲新春樂音 -->
+      <div class="flex items-center gap-2.5 self-start sm:self-auto">
+        <button
+          id="confettiToggleBtn"
+          type="button"
+          class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-amber-200/25 text-xs sm:text-sm font-medium text-amber-50 backdrop-blur-md transition cursor-pointer"
+          aria-pressed="true"
+        >
+          <span aria-hidden="true">🏮</span>
+          <span id="confettiToggleLabel">金箔花瓣：開</span>
+        </button>
+
+        <button
+          id="musicToggleBtn"
+          type="button"
+          class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-amber-200/25 text-xs sm:text-sm font-medium text-amber-50 backdrop-blur-md transition cursor-pointer"
+          aria-pressed="false"
+        >
+          <span aria-hidden="true">🎵</span>
+          <span id="musicToggleLabel">新春樂音：關</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 收件人與寄件人純手動輸入列 -->
+    <section
+      class="bg-black/25 backdrop-blur-lg border border-amber-200/25 rounded-3xl p-5 sm:p-6 shadow-2xl mb-6 sm:mb-8"
+      aria-label="輸入收件人與署名"
+    >
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+        <!-- 收件人名字 -->
+        <div>
+          <label for="recipientInput" class="block text-sm font-medium text-amber-100 mb-2">
+            收件人名字 <span class="text-xs font-normal text-amber-200/70">（即時帶入所有賀詞版本）</span>
+          </label>
+          <div class="relative flex items-center">
+            <input
+              id="recipientInput"
+              type="text"
+              maxlength="40"
+              autocomplete="off"
+              placeholder="請輸入對方名字或稱呼..."
+              class="w-full pl-4 pr-11 py-3 rounded-2xl bg-black/30 border border-amber-200/25 text-base text-white placeholder:text-stone-400 focus:outline-none focus:border-amber-300 focus:ring-2 focus:ring-amber-300/25 transition"
+            />
+            <button
+              id="clearRecipientBtn"
+              type="button"
+              title="清除收件人名字"
+              aria-label="清除收件人名字"
+              class="hidden absolute right-2.5 w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-amber-100 flex items-center justify-center transition cursor-pointer"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- 你的署名 -->
+        <div>
+          <label for="senderInput" class="block text-sm font-medium text-amber-100 mb-2">
+            你的署名 <span class="text-xs font-normal text-amber-200/70">（選填）</span>
+          </label>
+          <div class="relative flex items-center">
+            <input
+              id="senderInput"
+              type="text"
+              maxlength="40"
+              autocomplete="off"
+              placeholder="請輸入你的名字或暱稱..."
+              class="w-full pl-4 pr-11 py-3 rounded-2xl bg-black/30 border border-amber-200/25 text-base text-white placeholder:text-stone-400 focus:outline-none focus:border-amber-300 focus:ring-2 focus:ring-amber-300/25 transition"
+            />
+            <button
+              id="clearSenderBtn"
+              type="button"
+              title="清除署名"
+              aria-label="清除署名"
+              class="hidden absolute right-2.5 w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-amber-100 flex items-center justify-center transition cursor-pointer"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <p class="mt-3 pt-3 border-t border-white/10 text-xs text-amber-100/75 leading-relaxed">
+        輸入後上方小卡預覽與下方全部祝福版本（包含你新增的自訂版本）會即時更新；尚未輸入時將先保留「＿＿＿」空白處。
+      </p>
+    </section>
+
+    <!-- 核心工作區：左側即時預覽畫布 / 右側視覺與文字編輯器面板 -->
+    <section
+      id="editorSection"
+      class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start mb-10 scroll-mt-6"
+      aria-label="小卡即時預覽與編輯面板"
+    >
+      <!-- 左側：小卡即時預覽舞台 -->
+      <div class="lg:col-span-6 xl:col-span-7 flex flex-col items-center">
+        <!-- 舞台外框 -->
+        <div class="w-full rounded-3xl bg-black/20 border border-amber-200/15 p-4 sm:p-7 flex flex-col items-center justify-center min-h-[420px]">
+          <div
+            id="cardPreview"
+            class="card-transition card-shadow ratio-4x5 relative w-full rounded-3xl p-6 sm:p-8 flex flex-col justify-between overflow-hidden"
+          >
+            <!-- 內層古典回紋雙框與四角飾點 -->
+            <div
+              id="cardInnerBorder"
+              class="absolute inset-3 sm:inset-4 rounded-2xl border-2 pointer-events-none"
+              aria-hidden="true"
+            >
+              <div
+                id="cardSecondBorder"
+                class="absolute inset-1.5 rounded-xl border border-dashed opacity-50 pointer-events-none"
+              ></div>
+              <span class="absolute top-2.5 left-3 text-xs opacity-80">◆</span>
+              <span class="absolute top-2.5 right-3 text-xs opacity-80">◆</span>
+              <span class="absolute bottom-2.5 left-3 text-xs opacity-80">◆</span>
+              <span class="absolute bottom-2.5 right-3 text-xs opacity-80">◆</span>
+            </div>
+
+            <!-- 頂部視覺（斗方字牌或節慶插圖）與封面主標 -->
+            <div class="relative z-10 text-center pt-2 sm:pt-3">
+              <div id="cardTopVisual" class="flex justify-center items-center mb-3 min-h-[68px]"></div>
+              <h2
+                id="cardHeading"
+                class="font-serif-festive text-2xl sm:text-3xl font-black tracking-[0.2em] pl-[0.2em]"
+              >
+                新年快樂
+              </h2>
+              <p
+                id="cardSubheading"
+                class="text-[11px] sm:text-xs tracking-[0.22em] opacity-80 mt-1.5"
+              >
+                丁未羊年 · 正月初一 · 2027
+              </p>
+              <div id="cardDivider" class="w-16 h-0.5 rounded-full mx-auto mt-3 opacity-85"></div>
+            </div>
+
+            <!-- 中段稱呼與賀詞內文 -->
+            <div id="cardTextBlock" class="relative z-10 px-2 sm:px-4 py-4 flex-1 flex flex-col justify-center">
+              <p
+                id="cardSalutation"
+                class="font-serif-festive text-lg sm:text-xl font-bold mb-2.5 break-words"
+              ></p>
+              <p
+                id="cardBodyText"
+                class="text-sm sm:text-base leading-7 sm:leading-8 whitespace-pre-line opacity-95 break-words"
+              ></p>
+            </div>
+
+            <!-- 底部落款署名與傳統紅印 -->
+            <div
+              id="cardFooterBorder"
+              class="relative z-10 mx-2 sm:mx-4 pt-3 pb-1 border-t flex items-center justify-between gap-3"
+            >
+              <div id="cardSealBox" class="seal-stamp inline-flex items-center justify-center px-2 py-1 rounded border-2 text-[10px] sm:text-[11px] font-serif-festive font-bold shrink-0">
+                丁未大吉
+              </div>
+              <span
+                id="cardSignature"
+                class="font-serif-festive text-sm sm:text-base font-bold text-right break-words"
+              ></span>
+            </div>
+          </div>
+
+          <!-- 預覽畫布下方快捷下載與複製 -->
+          <div class="w-full max-w-[490px] grid grid-cols-2 gap-3 mt-5">
+            <button
+              id="downloadCardBtn"
+              type="button"
+              class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-300 hover:from-amber-300 hover:to-yellow-200 text-red-950 font-bold text-xs sm:text-sm shadow-lg shadow-black/30 active:scale-[0.98] transition cursor-pointer"
+            >
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span>下載 PNG 小卡</span>
+            </button>
+
+            <button
+              id="copyCurrentBtn"
+              type="button"
+              class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-red-800/85 hover:bg-red-700 border border-amber-300/40 text-amber-50 font-semibold text-xs sm:text-sm active:scale-[0.98] transition cursor-pointer"
+            >
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2" />
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+              </svg>
+              <span>複製小卡文字</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右側：功能完整的編輯器控制面板（分頁切換：外觀設計 / 文字排版） -->
+      <div class="lg:col-span-6 xl:col-span-5 bg-black/25 backdrop-blur-lg border border-amber-200/25 rounded-3xl p-5 sm:p-6 shadow-2xl">
+        <!-- 面板內分頁切換 -->
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-black/35 border border-white/10 mb-5" role="tablist" aria-label="編輯器分頁">
+          <button
+            type="button"
+            data-panel-tab="design"
+            class="panel-tab py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-300 text-red-950 transition cursor-pointer"
+          >
+            🎨 外觀與印章
+          </button>
+          <button
+            type="button"
+            data-panel-tab="text"
+            class="panel-tab py-2.5 rounded-xl text-xs sm:text-sm font-medium text-amber-100/85 hover:text-amber-50 transition cursor-pointer"
+          >
+            ✍️ 標題與內容
+          </button>
+        </div>
+
+        <!-- 分頁一：外觀與印章設定 -->
+        <div id="panelDesign" class="space-y-5">
+          <!-- 主題配色 -->
+          <div>
+            <p class="text-xs font-medium text-amber-200 mb-2.5">小卡主題配色</p>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                data-theme="crimson"
+                class="theme-btn flex items-center gap-2.5 p-3 rounded-2xl border border-white/15 bg-white/5 hover:bg-white/15 transition cursor-pointer text-left"
+              >
+                <span class="w-5 h-5 rounded-full shrink-0 border border-amber-200/80" style="background: linear-gradient(135deg, #b91c1c, #52080a);"></span>
+                <span class="text-xs sm:text-sm font-medium text-amber-50">朱紅燙金</span>
+              </button>
+
+              <button
+                type="button"
+                data-theme="paper"
+                class="theme-btn flex items-center gap-2.5 p-3 rounded-2xl border border-white/15 bg-white/5 hover:bg-white/15 transition cursor-pointer text-left"
+              >
+                <span class="w-5 h-5 rounded-full shrink-0 border border-red-800/40" style="background: linear-gradient(135deg, #fffdf5, #efe1c6);"></span>
+                <span class="text-xs sm:text-sm font-medium text-amber-50">墨韻宣紙</span>
+              </button>
+
+              <button
+                type="button"
+                data-theme="imperial"
+                class="theme-btn flex items-center gap-2.5 p-3 rounded-2xl border border-white/15 bg-white/5 hover:bg-white/15 transition cursor-pointer text-left"
+              >
+                <span class="w-5 h-5 rounded-full shrink-0 border border-amber-200/70" style="background: linear-gradient(135deg, #164e63, #0b242f);"></span>
+                <span class="text-xs sm:text-sm font-medium text-amber-50">御璽黛青</span>
+              </button>
+
+              <button
+                type="button"
+                data-theme="apricot"
+                class="theme-btn flex items-center gap-2.5 p-3 rounded-2xl border border-white/15 bg-white/5 hover:bg-white/15 transition cursor-pointer text-left"
+              >
+                <span class="w-5 h-5 rounded-full shrink-0 border border-orange-300/80" style="background: linear-gradient(135deg, #c2410c, #681c08);"></span>
+                <span class="text-xs sm:text-sm font-medium text-amber-50">暖橘迎春</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 輸出與預覽比例 -->
+          <div>
+            <p class="text-xs font-medium text-amber-200 mb-2.5">小卡比例（同步套用至 PNG 匯出）</p>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" data-ratio="4x5" class="ratio-btn py-2.5 px-2 rounded-xl border text-xs font-medium transition cursor-pointer">
+                直式 4:5
+              </button>
+              <button type="button" data-ratio="1x1" class="ratio-btn py-2.5 px-2 rounded-xl border text-xs font-medium transition cursor-pointer">
+                方形 1:1
+              </button>
+              <button type="button" data-ratio="9x16" class="ratio-btn py-2.5 px-2 rounded-xl border text-xs font-medium transition cursor-pointer">
+                限動 9:16
+              </button>
+            </div>
+          </div>
+
+          <!-- 頂部主視覺樣式（插圖 / 斗方春聯字牌） -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-xs font-medium text-amber-200">頂部裝飾圖樣</p>
+              <div class="flex gap-1.5">
+                <button type="button" data-visual="diamond" class="visual-btn px-3 py-1 rounded-lg border text-[11px] font-medium transition cursor-pointer">
+                  斗方字牌
+                </button>
+                <button type="button" data-visual="emblem" class="visual-btn px-3 py-1 rounded-lg border text-[11px] font-medium transition cursor-pointer">
+                  節慶插圖
+                </button>
+              </div>
+            </div>
+
+            <div id="diamondCharControls" class="flex items-center gap-2.5 bg-black/25 border border-white/10 rounded-2xl p-3">
+              <label for="diamondCharInput" class="text-xs text-amber-100/85 shrink-0">斗方單字：</label>
+              <input
+                id="diamondCharInput"
+                type="text"
+                maxlength="2"
+                value="春"
+                class="w-14 px-2 py-1.5 rounded-xl bg-black/35 border border-amber-200/30 text-center font-serif-festive font-bold text-amber-100 focus:outline-none focus:border-amber-300"
+              />
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button type="button" data-quick-char="春" class="quick-char-btn w-8 h-8 rounded-lg bg-red-800/70 hover:bg-red-700 border border-amber-300/30 text-xs font-serif-festive font-bold text-amber-100 cursor-pointer">春</button>
+                <button type="button" data-quick-char="福" class="quick-char-btn w-8 h-8 rounded-lg bg-red-800/70 hover:bg-red-700 border border-amber-300/30 text-xs font-serif-festive font-bold text-amber-100 cursor-pointer">福</button>
+                <button type="button" data-quick-char="吉" class="quick-char-btn w-8 h-8 rounded-lg bg-red-800/70 hover:bg-red-700 border border-amber-300/30 text-xs font-serif-festive font-bold text-amber-100 cursor-pointer">吉</button>
+                <button type="button" data-quick-char="羊" class="quick-char-btn w-8 h-8 rounded-lg bg-red-800/70 hover:bg-red-700 border border-amber-300/30 text-xs font-serif-festive font-bold text-amber-100 cursor-pointer">羊</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 左下角印章落款文字 -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label for="sealTextInput" class="text-xs font-medium text-amber-200">
+                印章落款文字 <span class="text-amber-200/60">（留白可隱藏印章）</span>
+              </label>
+            </div>
+            <input
+              id="sealTextInput"
+              type="text"
+              maxlength="6"
+              value="丁未大吉"
+              placeholder="例如：恭賀新禧、羊年吉祥"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-black/30 border border-amber-200/25 text-sm text-white placeholder:text-stone-400 focus:outline-none focus:border-amber-300"
+            />
+          </div>
+        </div>
+
+        <!-- 分頁二：封面標題、對齊、字級與內容微調 -->
+        <div id="panelText" class="hidden space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="headingInput" class="block text-xs font-medium text-amber-200 mb-1.5">
+                封面主標題
+              </label>
+              <input
+                id="headingInput"
+                type="text"
+                maxlength="12"
+                value="新年快樂"
+                placeholder="例如：新春賀歲"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-black/30 border border-amber-200/25 text-sm text-white focus:outline-none focus:border-amber-300"
+              />
+            </div>
+
+            <div>
+              <label for="subheadingInput" class="block text-xs font-medium text-amber-200 mb-1.5">
+                年份副標題
+              </label>
+              <input
+                id="subheadingInput"
+                type="text"
+                maxlength="24"
+                value="丁未羊年 · 正月初一 · 2027"
+                placeholder="例如：FEB 6 · 2027"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-black/30 border border-amber-200/25 text-sm text-white focus:outline-none focus:border-amber-300"
+              />
+            </div>
+          </div>
+
+          <!-- 對齊方式與字體大小 -->
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <p class="text-xs font-medium text-amber-200 mb-1.5">內文對齊</p>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button type="button" data-align="left" class="align-btn py-2 rounded-xl border text-xs font-medium transition cursor-pointer">靠左</button>
+                <button type="button" data-align="center" class="align-btn py-2 rounded-xl border text-xs font-medium transition cursor-pointer">置中</button>
+              </div>
+            </div>
+
+            <div>
+              <p class="text-xs font-medium text-amber-200 mb-1.5">內文字級</p>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button type="button" data-fontsize="sm" class="fontsize-btn py-2 rounded-xl border text-xs font-medium transition cursor-pointer">小</button>
+                <button type="button" data-fontsize="md" class="fontsize-btn py-2 rounded-xl border text-xs font-medium transition cursor-pointer">中</button>
+                <button type="button" data-fontsize="lg" class="fontsize-btn py-2 rounded-xl border text-xs font-medium transition cursor-pointer">大</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 即時微調文字框 -->
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <label for="customEditArea" class="text-xs font-medium text-amber-200">
+                目前賀詞內文
+              </label>
+              <div class="flex items-center gap-1.5">
+                <span
+                  id="activeVersionBadge"
+                  class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-300/20 border border-amber-300/40 text-amber-200"
+                ></span>
+                <button
+                  id="resetEditBtn"
+                  type="button"
+                  class="hidden text-[11px] px-2.5 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-amber-50 transition cursor-pointer"
+                >
+                  還原
+                </button>
+              </div>
+            </div>
+            <textarea
+              id="customEditArea"
+              rows="5"
+              placeholder="可直接在此微調小卡上的祝福文字..."
+              class="nice-scroll w-full px-3.5 py-2.5 rounded-2xl bg-black/30 border border-amber-200/25 text-sm text-white leading-relaxed placeholder:text-stone-400 focus:outline-none focus:border-amber-300 resize-none"
+            ></textarea>
+            <p id="editModeHint" class="hidden mt-1.5 text-[11px] text-amber-200/85">
+              目前為手動微調文字；若想留作可重複套用的模板，請點擊下方「新增自訂版本」。
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 多版本過年祝福語清單區 -->
+    <section aria-label="過年祝福語版本清單">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-5">
+        <div>
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <h2 class="font-serif-festive text-xl sm:text-2xl font-bold text-amber-100">
+              過年祝福語版本
+            </h2>
+            <span
+              id="versionCountBadge"
+              class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-white/10 border border-amber-200/20 text-amber-100"
+            ></span>
+          </div>
+          <p class="text-xs sm:text-sm text-amber-100/75 mt-1">
+            切換版本即可套用至上方畫布，也可以直接編輯任何版本或新增你專屬的過年賀詞。
+          </p>
+        </div>
+
+        <button
+          id="openAddModalBtn"
+          type="button"
+          class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-300 hover:from-amber-300 hover:to-yellow-200 text-red-950 font-bold text-sm shadow-lg shadow-black/30 active:scale-[0.98] transition cursor-pointer shrink-0"
+        >
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+          <span>新增自訂版本</span>
+        </button>
+      </div>
+
+      <!-- 分類篩選頁籤 -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 mb-5" role="tablist" aria-label="祝福語風格分類">
+        <button type="button" data-filter="all" class="filter-tab shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-bold bg-amber-300 text-red-950 transition cursor-pointer">
+          全部 (<span data-count="all">0</span>)
+        </button>
+        <button type="button" data-filter="custom" class="filter-tab shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-white/10 text-amber-50 hover:bg-white/20 transition cursor-pointer">
+          我的自訂 (<span data-count="custom">0</span>)
+        </button>
+        <button type="button" data-filter="family" class="filter-tab shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-white/10 text-amber-50 hover:bg-white/20 transition cursor-pointer">
+          長輩・家人 (<span data-count="family">0</span>)
+        </button>
+        <button type="button" data-filter="warm" class="filter-tab shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-white/10 text-amber-50 hover:bg-white/20 transition cursor-pointer">
+          朋友・暖心 (<span data-count="warm">0</span>)
+        </button>
+        <button type="button" data-filter="work" class="filter-tab shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-white/10 text-amber-50 hover:bg-white/20 transition cursor-pointer">
+          職場・開工 (<span data-count="work">0</span>)
+        </button>
+        <button type="button" data-filter="funny" class="filter-tab shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-white/10 text-amber-50 hover:bg-white/20 transition cursor-pointer">
+          趣味諧音 (<span data-count="funny">0</span>)
+        </button>
+        <button type="button" data-filter="romantic" class="filter-tab shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-white/10 text-amber-50 hover:bg-white/20 transition cursor-pointer">
+          浪漫 (<span data-count="romantic">0</span>)
+        </button>
+        <button type="button" data-filter="short" class="filter-tab shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-white/10 text-amber-50 hover:bg-white/20 transition cursor-pointer">
+          簡約典雅 (<span data-count="short">0</span>)
+        </button>
+      </div>
+
+      <!-- 祝福語卡片清單 -->
+      <div id="versionsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5"></div>
+
+      <!-- 「我的自訂」尚無項目時的空狀態 -->
+      <div
+        id="emptyCustomState"
+        class="hidden bg-black/20 border border-dashed border-amber-200/35 rounded-3xl p-8 sm:p-10 text-center"
+      >
+        <p class="text-3xl mb-3" aria-hidden="true">🧧</p>
+        <h3 class="text-base sm:text-lg font-bold text-amber-100 mb-1.5">
+          還沒有自訂的過年祝福版本
+        </h3>
+        <p class="text-xs sm:text-sm text-amber-100/75 max-w-md mx-auto mb-5 leading-relaxed">
+          你可以寫下專屬的吉祥話或家人間的暗號，加入 <code class="px-1.5 py-0.5 rounded bg-black/35 text-amber-200">{name}</code> 與 <code class="px-1.5 py-0.5 rounded bg-black/35 text-amber-200">{sender}</code> 就會自動套用上方輸入的名字！
+        </p>
+        <button
+          id="emptyAddVersionBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-5 py-3 rounded-2xl bg-amber-300 hover:bg-amber-200 text-red-950 font-bold text-sm transition cursor-pointer"
+        >
+          <span>＋ 立即新增第一個版本</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 頁尾 -->
+    <footer class="mt-12 pt-6 border-t border-white/10 text-center text-xs text-amber-100/60">
+      <p>2027 丁未羊年・過年小卡編輯器 · 農曆正月初一為 2027 年 2 月 6 日，恭祝新春愉快、三陽開泰。</p>
+    </footer>
+  </div>
+
+  <!-- 新增 / 編輯祝福語版本的彈窗 -->
+  <div
+    id="versionModal"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modalTitle"
+  >
+    <div id="modalBackdrop" class="absolute inset-0 bg-black/70 backdrop-blur-sm"></div>
+
+    <div class="modal-panel-animate relative z-10 w-full max-w-xl max-h-[90vh] overflow-y-auto nice-scroll bg-gradient-to-b from-[#450d10] to-[#230608] border border-amber-300/35 rounded-3xl p-5 sm:p-6 shadow-2xl">
+      <div class="flex items-center justify-between gap-3 pb-4 border-b border-white/10">
+        <div>
+          <h3 id="modalTitle" class="font-serif-festive text-xl font-bold text-amber-100">
+            新增自訂過年賀詞
+          </h3>
+          <p class="text-xs text-amber-100/70 mt-0.5">
+            可使用 <code class="px-1 py-0.5 rounded bg-black/35 text-amber-200">{name}</code> 代表收件人、<code class="px-1 py-0.5 rounded bg-black/35 text-amber-200">{sender}</code> 代表署名
+          </p>
+        </div>
+        <button
+          id="closeModalBtn"
+          type="button"
+          aria-label="關閉視窗"
+          class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-amber-100 flex items-center justify-center transition cursor-pointer shrink-0"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="versionForm" class="space-y-4 mt-4" novalidate>
+        <!-- 圖示選擇 -->
+        <div>
+          <p class="text-xs font-medium text-amber-200 mb-2">選擇版本標誌</p>
+          <div id="modalEmojiPicker" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- 版本名稱與標籤 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="modalTitleInput" class="block text-xs font-medium text-amber-200 mb-1.5">
+              版本名稱 <span class="text-amber-300">*</span>
+            </label>
+            <input
+              id="modalTitleInput"
+              type="text"
+              maxlength="24"
+              placeholder="例如：給阿嬤、給客戶"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-black/35 border border-amber-200/25 text-sm text-white placeholder:text-stone-400 focus:outline-none focus:border-amber-300"
+            />
+          </div>
+
+          <div>
+            <label for="modalTagInput" class="block text-xs font-medium text-amber-200 mb-1.5">
+              簡短標籤 <span class="text-amber-200/60">（選填）</span>
+            </label>
+            <input
+              id="modalTagInput"
+              type="text"
+              maxlength="16"
+              placeholder="例如：真誠賀歲、幽默吉祥"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-black/35 border border-amber-200/25 text-sm text-white placeholder:text-stone-400 focus:outline-none focus:border-amber-300"
+            />
+          </div>
+        </div>
+
+        <!-- 快捷變數插入列 -->
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <span class="text-[11px] text-amber-100/75">插入至目前游標處：</span>
+          <button
+            id="insertNameBtn"
+            type="button"
+            class="px-2.5 py-1 rounded-lg bg-amber-300/20 hover:bg-amber-300/30 border border-amber-300/45 text-amber-200 text-xs font-medium transition cursor-pointer"
+          >
+            ＋ 插入 {name}
+          </button>
+          <button
+            id="insertSenderBtn"
+            type="button"
+            class="px-2.5 py-1 rounded-lg bg-red-500/20 hover:bg-red-500/30 border border-red-300/40 text-amber-100 text-xs font-medium transition cursor-pointer"
+          >
+            ＋ 插入 {sender}
+          </button>
+        </div>
+
+        <!-- 稱呼 -->
+        <div>
+          <label for="modalSalutationInput" class="block text-xs font-medium text-amber-200 mb-1.5">
+            開頭稱呼
+          </label>
+          <input
+            id="modalSalutationInput"
+            type="text"
+            maxlength="60"
+            placeholder="例如：親愛的 {name}："
+            class="w-full px-3.5 py-2.5 rounded-xl bg-black/35 border border-amber-200/25 text-sm text-white placeholder:text-stone-400 focus:outline-none focus:border-amber-300"
+          />
+        </div>
+
+        <!-- 內文 -->
+        <div>
+          <label for="modalBodyInput" class="block text-xs font-medium text-amber-200 mb-1.5">
+            祝福語內文 <span class="text-amber-300">*</span>
+          </label>
+          <textarea
+            id="modalBodyInput"
+            rows="4"
+            maxlength="600"
+            placeholder="例如：祝 {name} 羊年喜氣洋洋、平安順遂，新的一年吃好睡好、好運連連！"
+            class="nice-scroll w-full px-3.5 py-2.5 rounded-xl bg-black/35 border border-amber-200/25 text-sm text-white leading-relaxed placeholder:text-stone-400 focus:outline-none focus:border-amber-300 resize-none"
+          ></textarea>
+        </div>
+
+        <!-- 結尾署名 -->
+        <div>
+          <label for="modalClosingInput" class="block text-xs font-medium text-amber-200 mb-1.5">
+            結尾署名句 <span class="text-amber-200/60">（未輸入署名時顯示預設祝福）</span>
+          </label>
+          <input
+            id="modalClosingInput"
+            type="text"
+            maxlength="60"
+            placeholder="例如：{sender} 恭賀"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-black/35 border border-amber-200/25 text-sm text-white placeholder:text-stone-400 focus:outline-none focus:border-amber-300"
+          />
+        </div>
+
+        <!-- 彈窗內即時預覽 -->
+        <div class="rounded-2xl bg-black/30 border border-white/10 p-3.5">
+          <p class="text-[11px] text-amber-200/80 mb-1.5 font-medium">即時套用預覽</p>
+          <div id="modalLivePreview" class="text-xs sm:text-sm text-amber-50/95 leading-relaxed whitespace-pre-line break-words"></div>
+        </div>
+
+        <!-- 錯誤提示 -->
+        <p id="modalErrorMsg" class="hidden text-xs text-amber-100 font-medium bg-red-600/30 border border-red-300/45 rounded-xl px-3 py-2"></p>
+
+        <!-- 按鈕列 -->
+        <div class="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-white/10">
+          <button
+            id="deleteVersionBtn"
+            type="button"
+            class="hidden px-3.5 py-2.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-300/40 text-red-200 text-xs sm:text-sm font-medium transition cursor-pointer"
+          >
+            刪除版本
+          </button>
+
+          <div class="flex items-center gap-2 ml-auto">
+            <button
+              id="cancelModalBtn"
+              type="button"
+              class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-amber-50 text-xs sm:text-sm font-medium transition cursor-pointer"
+            >
+              取消
+            </button>
+            <button
+              id="saveVersionBtn"
+              type="submit"
+              class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-300 hover:from-amber-300 hover:to-yellow-200 text-red-950 text-xs sm:text-sm font-bold shadow-md transition cursor-pointer"
+            >
+              儲存版本
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 輕量提示 Toast -->
+  <div
+    id="toast"
+    class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] max-w-[90vw] px-4 py-2.5 rounded-2xl bg-[#2a0709]/95 border border-amber-300/50 text-amber-100 text-xs sm:text-sm font-medium shadow-2xl toast-animate text-center"
+    role="status"
+    aria-live="polite"
+  >
+    <span id="toastText"></span>
+  </div>
+
+  <script>
+    'use strict';
+
+    // ==================== 1. 常數、主題與預設 2027 羊年賀詞 ====================
+
+    const BLANK_NAME_PLACEHOLDER = '＿＿＿';
+    const MODAL_EMOJIS = ['🧧', '🐑', '🍊', '🏮', '🧨', '💰', '🌸', '✨', '🥟', '🍵', '🎊', '💮'];
+
+    // 四款高質感年節配色主題
+    const THEMES = {
+      crimson: {
+        name: '朱紅燙金',
+        background: 'linear-gradient(155deg, #b91c1c 0%, #861114 55%, #4d080b 100%)',
+        textColor: '#fde68a',
+        bodyColor: '#fff8e7',
+        accentColor: '#f5c767',
+        borderColor: 'rgba(245, 199, 103, 0.6)',
+        dividerColor: '#f5c767',
+        footerBorder: 'rgba(245, 199, 103, 0.32)',
+        diamondBg: '#d92626',
+        diamondBorder: '#fde68a',
+        diamondText: '#fef3c7',
+        sealBg: '#991b1b',
+        sealBorder: '#fde68a',
+        sealText: '#fef3c7',
+        canvasStops: ['#b91c1c', '#861114', '#4d080b'],
+        canvasDust: 'rgba(253, 230, 138, 0.12)',
+        iconType: 'lantern'
+      },
+      paper: {
+        name: '墨韻宣紙',
+        background: 'linear-gradient(155deg, #fffdf6 0%, #f7edd9 60%, #e9d9ba 100%)',
+        textColor: '#881313',
+        bodyColor: '#36261d',
+        accentColor: '#b91c1c',
+        borderColor: 'rgba(136, 19, 19, 0.38)',
+        dividerColor: '#b91c1c',
+        footerBorder: 'rgba(136, 19, 19, 0.22)',
+        diamondBg: '#b91c1c',
+        diamondBorder: '#f5d08a',
+        diamondText: '#fff8e7',
+        sealBg: '#b91c1c',
+        sealBorder: '#991b1b',
+        sealText: '#fffaf0',
+        canvasStops: ['#fffdf6', '#f7edd9', '#e9d9ba'],
+        canvasDust: 'rgba(185, 28, 28, 0.06)',
+        iconType: 'blossom'
+      },
+      imperial: {
+        name: '御璽黛青',
+        background: 'linear-gradient(155deg, #164e63 0%, #0e3342 55%, #071d26 100%)',
+        textColor: '#fde68a',
+        bodyColor: '#f0f9ff',
+        accentColor: '#f0c975',
+        borderColor: 'rgba(240, 201, 117, 0.5)',
+        dividerColor: '#f0c975',
+        footerBorder: 'rgba(240, 201, 117, 0.28)',
+        diamondBg: '#a61c1c',
+        diamondBorder: '#f0c975',
+        diamondText: '#fef3c7',
+        sealBg: '#991b1b',
+        sealBorder: '#f0c975',
+        sealText: '#fef3c7',
+        canvasStops: ['#164e63', '#0e3342', '#071d26'],
+        canvasDust: 'rgba(240, 201, 117, 0.1)',
+        iconType: 'ingot'
+      },
+      apricot: {
+        name: '暖橘迎春',
+        background: 'linear-gradient(155deg, #c2410c 0%, #9a3412 55%, #5c1907 100%)',
+        textColor: '#fef08a',
+        bodyColor: '#fff7ed',
+        accentColor: '#fcd34d',
+        borderColor: 'rgba(252, 211, 77, 0.56)',
+        dividerColor: '#fcd34d',
+        footerBorder: 'rgba(252, 211, 77, 0.3)',
+        diamondBg: '#b91c1c',
+        diamondBorder: '#fef08a',
+        diamondText: '#fffbeb',
+        sealBg: '#9a1b1b',
+        sealBorder: '#fef08a',
+        sealText: '#fffbeb',
+        canvasStops: ['#c2410c', '#9a3412', '#5c1907'],
+        canvasDust: 'rgba(254, 240, 138, 0.11)',
+        iconType: 'orange'
+      }
+    };
+
+    // 內建 8 個 2027 丁未羊年祝福語版本
+    const DEFAULT_VERSIONS = [
+      {
+        id: 'family-elder',
+        title: '長輩拜年',
+        tag: '敬重溫馨',
+        category: 'family',
+        emoji: '🧧',
+        isCustom: false,
+        salutationTpl: '敬愛的 {name}：',
+        bodyTpl: '歲末迎新，又到了闔家團圓的日子。感謝您一直以來的疼愛與照顧，讓家裡總是充滿安心與溫暖。\n新的一年恭祝您身體健康、精神奕奕、萬事平安順遂，天天笑口常開！',
+        closingTpl: '晚輩 {sender} 恭賀',
+        defaultClosingNoSender: '恭祝 平安健康・萬事如意'
+      },
+      {
+        id: 'warm-friend',
+        title: '摯友賀歲',
+        tag: '真誠暖心',
+        category: 'warm',
+        emoji: '🏮',
+        isCustom: false,
+        salutationTpl: '親愛的 {name}：',
+        bodyTpl: '謝謝你去年陪我一起笑、一起吐槽，也一起走過好多重要時刻。\n2027 丁未羊年到了，願你所求皆如願、所行皆坦途，煩惱通通留在去年，好運從年初一路旺到年尾！',
+        closingTpl: '一直都在的 {sender}',
+        defaultClosingNoSender: '新春快樂・平安喜樂'
+      },
+      {
+        id: 'work-business',
+        title: '職場商務',
+        tag: '得體大方',
+        category: 'work',
+        emoji: '✨',
+        isCustom: false,
+        salutationTpl: '{name} 您好：',
+        bodyTpl: '過去一年承蒙您的支持與指教，各項合作才能圓滿順利，衷心致上感謝。\n值此丁未新春佳節，敬祝您與家人佳節愉快、鴻圖大展，新的一年業績長紅、順心順利！',
+        closingTpl: '{sender} 敬賀',
+        defaultClosingNoSender: '敬祝 新春大吉・萬事興隆'
+      },
+      {
+        id: 'work-kickoff',
+        title: '開工大吉',
+        tag: '團隊鼓勵',
+        category: 'work',
+        emoji: '🍊',
+        isCustom: false,
+        salutationTpl: '嗨，{name}：',
+        bodyTpl: '過完充實又幸福的年假，一起迎接全新的開始啦！\n祝你羊年開工大吉、靈感滿滿，每個專案都順利通關，加薪升職好運擋不住，我們今年繼續並肩衝刺！',
+        closingTpl: '最佳拍檔 {sender}',
+        defaultClosingNoSender: '開工大吉・步步高升'
+      },
+      {
+        id: 'funny-pun',
+        title: '羊年諧音',
+        tag: '歡樂趣味',
+        category: 'funny',
+        emoji: '🐑',
+        isCustom: false,
+        salutationTpl: '嘿！{name}：',
+        bodyTpl: '丁未火羊年正式報到！祝你整年「喜氣羊羊」、出門「揚眉吐氣」、事業「紅紅火火」火力全開！\n最重要的還是過年大吃大喝不長肉、紅包收到手軟、心情永遠得意洋洋！',
+        closingTpl: '你的快樂源泉 {sender}',
+        defaultClosingNoSender: '喜氣羊羊・財源滾滾'
+      },
+      {
+        id: 'romantic-cny',
+        title: '甜蜜陪伴',
+        tag: '戀人專屬',
+        category: 'romantic',
+        emoji: '🌸',
+        isCustom: false,
+        salutationTpl: '最喜歡的 {name}：',
+        bodyTpl: '大街小巷掛滿紅燈籠，而我覺得最熱鬧的年味，是和你並肩走在一起。\n謝謝你成為我過去一年最溫暖的歸處，新的一年也想繼續牽著你的手，把平凡日子過成最美的煙火。',
+        closingTpl: '只想黏著你的 {sender}',
+        defaultClosingNoSender: '新年快樂・歲歲相伴'
+      },
+      {
+        id: 'classic-four',
+        title: '四字賀詞',
+        tag: '古典雅緻',
+        category: 'short',
+        emoji: '💮',
+        isCustom: false,
+        salutationTpl: '致 {name}：',
+        bodyTpl: '三陽開泰迎新歲，\n五福臨門賀新春。\n願歲月溫柔，山河無恙，\n恭祝 平安順遂、喜樂常安。',
+        closingTpl: '{sender} 謹賀',
+        defaultClosingNoSender: '丁未年 恭賀新禧'
+      },
+      {
+        id: 'minimal-line',
+        title: '簡約短句',
+        tag: '輕巧百搭',
+        category: 'short',
+        emoji: '🎊',
+        isCustom: false,
+        salutationTpl: 'To {name}：',
+        bodyTpl: '新年快樂！願 2027 每一天都有熱騰騰的三餐、安穩的睡眠，以及不期而遇的好消息。',
+        closingTpl: 'From {sender}',
+        defaultClosingNoSender: 'Happy Lunar New Year'
+      }
+    ];
+
+    // 記憶體狀態（純單次工作階段運作，不使用 localStorage）
+    let greetingVersions = DEFAULT_VERSIONS.map((item) => ({ ...item }));
+
+    const state = {
+      recipientName: '',
+      senderName: '',
+      selectedThemeId: 'crimson',
+      selectedRatio: '4x5',
+      topVisualMode: 'diamond', // 'diamond' | 'emblem'
+      diamondChar: '春',
+      sealText: '丁未大吉',
+      headingText: '新年快樂',
+      subheadingText: '丁未羊年 · 正月初一 · 2027',
+      textAlign: 'left', // 'left' | 'center'
+      fontSize: 'md', // 'sm' | 'md' | 'lg'
+      activePanelTab: 'design', // 'design' | 'text'
+      selectedVersionId: 'family-elder',
+      filterCategory: 'all',
+      isCustomEditingPreview: false,
+      customPreviewText: '',
+      confettiEnabled: true,
+      musicPlaying: false,
+      editingVersionId: null,
+      modalSelectedEmoji: '🧧',
+      deleteConfirmPending: false,
+      lastFocusedModalField: null
+    };
+
+    const dom = {};
+
+    // ==================== 2. 工具函式 ====================
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getDisplayName() {
+      return state.recipientName.trim() || BLANK_NAME_PLACEHOLDER;
+    }
+
+    function renderSalutation(version) {
+      const name = getDisplayName();
+      const tpl = version.salutationTpl || '親愛的 {name}：';
+      return tpl.replace(/\{name\}/g, name).replace(/\{sender\}/g, state.senderName.trim());
+    }
+
+    function renderBody(version) {
+      const name = getDisplayName();
+      const sender = state.senderName.trim() || '你的朋友';
+      return (version.bodyTpl || '')
+        .replace(/\{name\}/g, name)
+        .replace(/\{sender\}/g, sender);
+    }
+
+    function renderClosing(version) {
+      const sender = state.senderName.trim();
+      const name = getDisplayName();
+      if (!sender) {
+        return version.defaultClosingNoSender || '恭祝 新春愉快';
+      }
+      const tpl = version.closingTpl || '{sender} 恭賀';
+      return tpl.replace(/\{sender\}/g, sender).replace(/\{name\}/g, name);
+    }
+
+    function getFullVersionText(version, overrideBody = null) {
+      const salutation = renderSalutation(version);
+      const body = overrideBody !== null ? overrideBody : renderBody(version);
+      const closing = renderClosing(version);
+      return `${state.headingText ? state.headingText + '\n' : ''}${salutation}\n\n${body}\n\n${closing}`;
+    }
+
+    function getActiveVersion() {
+      return greetingVersions.find((v) => v.id === state.selectedVersionId) || greetingVersions[0];
+    }
+
+    // 輕量提示 Toast
+    let toastTimer = null;
+    function showToast(message) {
+      if (!dom.toast || !dom.toastText) return;
+      dom.toastText.textContent = message;
+      dom.toast.classList.remove('hidden');
+      dom.toast.classList.remove('toast-animate');
+      void dom.toast.offsetWidth;
+      dom.toast.classList.add('toast-animate');
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        dom.toast.classList.add('hidden');
+      }, 2400);
+    }
+
+    // 安全複製（相容 iFrame 與行動裝置 WebView）
+    function copyTextToClipboard(text, successMsg) {
+      try {
+        const tempArea = document.createElement('textarea');
+        tempArea.value = text;
+        tempArea.setAttribute('readonly', '');
+        tempArea.style.position = 'fixed';
+        tempArea.style.top = '-9999px';
+        tempArea.style.left = '-9999px';
+        tempArea.style.opacity = '0';
+        document.body.appendChild(tempArea);
+        tempArea.focus();
+        tempArea.select();
+        tempArea.setSelectionRange(0, tempArea.value.length);
+        const ok = document.execCommand('copy');
+        document.body.removeChild(tempArea);
+        showToast(ok ? (successMsg || '已複製到剪貼簿') : '複製失敗，請手動選取文字複製');
+      } catch (err) {
+        console.error('複製失敗：', err);
+        showToast('複製失敗，請長按文字手動複製');
+      }
+    }
+
+    // 主題 SVG 節慶插圖（含明確寬高避免異常放大）
+    function getThemeEmblemSvg(iconType, accentColor) {
+      if (iconType === 'blossom') {
+        return `
+          <svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <path d="M12 46C22 40 34 32 52 24" stroke="#5b3a29" stroke-width="2.6" stroke-linecap="round" />
+            <g transform="translate(26,28)">
+              <circle cx="0" cy="-8" r="6" fill="#dc2626" fill-opacity="0.9" />
+              <circle cx="7.6" cy="-2.5" r="6" fill="#dc2626" fill-opacity="0.9" />
+              <circle cx="4.7" cy="6.5" r="6" fill="#dc2626" fill-opacity="0.9" />
+              <circle cx="-4.7" cy="6.5" r="6" fill="#dc2626" fill-opacity="0.9" />
+              <circle cx="-7.6" cy="-2.5" r="6" fill="#dc2626" fill-opacity="0.9" />
+              <circle cx="0" cy="0" r="3.6" fill="#fde68a" />
+            </g>
+            <g transform="translate(44,21) scale(0.7)">
+              <circle cx="0" cy="-8" r="6" fill="#b91c1c" fill-opacity="0.88" />
+              <circle cx="7.6" cy="-2.5" r="6" fill="#b91c1c" fill-opacity="0.88" />
+              <circle cx="4.7" cy="6.5" r="6" fill="#b91c1c" fill-opacity="0.88" />
+              <circle cx="-4.7" cy="6.5" r="6" fill="#b91c1c" fill-opacity="0.88" />
+              <circle cx="-7.6" cy="-2.5" r="6" fill="#b91c1c" fill-opacity="0.88" />
+              <circle cx="0" cy="0" r="3.5" fill="#fde68a" />
+            </g>
+            <circle cx="17" cy="43" r="3.2" fill="#dc2626" fill-opacity="0.75" />
+          </svg>
+        `;
+      }
+      if (iconType === 'ingot') {
+        return `
+          <svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <ellipse cx="32" cy="28" rx="14" ry="9" fill="${accentColor}" />
+            <path d="M10 31C10 41 18 48 32 48C46 48 54 41 54 31C48 35 41 37 32 37C23 37 16 35 10 31Z" fill="#f59e0b" stroke="#fef3c7" stroke-width="1.6" />
+            <path d="M22 28C25 23 39 23 42 28" stroke="#fef3c7" stroke-width="1.6" stroke-linecap="round" />
+            <path d="M32 10L33.5 14L37.5 15.5L33.5 17L32 21L30.5 17L26.5 15.5L30.5 14L32 10Z" fill="#fef3c7" />
+          </svg>
+        `;
+      }
+      if (iconType === 'orange') {
+        return `
+          <svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <path d="M32 17C32 11 36 8 42 9" stroke="#fcd34d" stroke-width="2.4" stroke-linecap="round" />
+            <ellipse cx="26" cy="14" rx="7" ry="4" transform="rotate(-24 26 14)" fill="#15803d" stroke="#bbf7d0" stroke-width="1" />
+            <ellipse cx="39" cy="15" rx="6" ry="3.5" transform="rotate(28 39 15)" fill="#16a34a" stroke="#bbf7d0" stroke-width="1" />
+            <circle cx="32" cy="37" r="17" fill="#f97316" stroke="${accentColor}" stroke-width="2" />
+            <path d="M23 30C25 27 29 25 33 25" stroke="#ffedd5" stroke-width="2.4" stroke-linecap="round" opacity="0.7" />
+            <circle cx="32" cy="21" r="2.2" fill="#92400e" />
+          </svg>
+        `;
+      }
+      // 預設：紅金燈籠
+      return `
+        <svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <line x1="32" y1="6" x2="32" y2="14" stroke="${accentColor}" stroke-width="2.6" stroke-linecap="round" />
+          <rect x="24" y="13" width="16" height="5" rx="2" fill="${accentColor}" />
+          <ellipse cx="32" cy="31" rx="18" ry="14" fill="#dc2626" stroke="${accentColor}" stroke-width="2.2" />
+          <path d="M32 17V45" stroke="${accentColor}" stroke-width="1.3" stroke-opacity="0.7" />
+          <path d="M23 19C19.5 26 19.5 36 23 43" stroke="${accentColor}" stroke-width="1.2" stroke-opacity="0.6" />
+          <path d="M41 19C44.5 26 44.5 36 41 43" stroke="${accentColor}" stroke-width="1.2" stroke-opacity="0.6" />
+          <rect x="24" y="44" width="16" height="5" rx="2" fill="${accentColor}" />
+          <line x1="29" y1="49" x2="28" y2="58" stroke="${accentColor}" stroke-width="2" stroke-linecap="round" />
+          <line x1="32" y1="49" x2="32" y2="59" stroke="${accentColor}" stroke-width="2" stroke-linecap="round" />
+          <line x1="35" y1="49" x2="36" y2="58" stroke="${accentColor}" stroke-width="2" stroke-linecap="round" />
+        </svg>
+      `;
+    }
+
+    // ==================== 3. DOM 快取 ====================
+
+    function cacheDom() {
+      dom.confettiCanvas = document.getElementById('confettiCanvas');
+      dom.confettiToggleBtn = document.getElementById('confettiToggleBtn');
+      dom.confettiToggleLabel = document.getElementById('confettiToggleLabel');
+      dom.musicToggleBtn = document.getElementById('musicToggleBtn');
+      dom.musicToggleLabel = document.getElementById('musicToggleLabel');
+
+      dom.recipientInput = document.getElementById('recipientInput');
+      dom.clearRecipientBtn = document.getElementById('clearRecipientBtn');
+      dom.senderInput = document.getElementById('senderInput');
+      dom.clearSenderBtn = document.getElementById('clearSenderBtn');
+
+      dom.editorSection = document.getElementById('editorSection');
+      dom.cardPreview = document.getElementById('cardPreview');
+      dom.cardInnerBorder = document.getElementById('cardInnerBorder');
+      dom.cardSecondBorder = document.getElementById('cardSecondBorder');
+      dom.cardTopVisual = document.getElementById('cardTopVisual');
+      dom.cardHeading = document.getElementById('cardHeading');
+      dom.cardSubheading = document.getElementById('cardSubheading');
+      dom.cardDivider = document.getElementById('cardDivider');
+      dom.cardTextBlock = document.getElementById('cardTextBlock');
+      dom.cardSalutation = document.getElementById('cardSalutation');
+      dom.cardBodyText = document.getElementById('cardBodyText');
+      dom.cardFooterBorder = document.getElementById('cardFooterBorder');
+      dom.cardSealBox = document.getElementById('cardSealBox');
+      dom.cardSignature = document.getElementById('cardSignature');
+
+      dom.downloadCardBtn = document.getElementById('downloadCardBtn');
+      dom.copyCurrentBtn = document.getElementById('copyCurrentBtn');
+
+      dom.panelDesign = document.getElementById('panelDesign');
+      dom.panelText = document.getElementById('panelText');
+      dom.diamondCharControls = document.getElementById('diamondCharControls');
+      dom.diamondCharInput = document.getElementById('diamondCharInput');
+      dom.sealTextInput = document.getElementById('sealTextInput');
+      dom.headingInput = document.getElementById('headingInput');
+      dom.subheadingInput = document.getElementById('subheadingInput');
+      dom.customEditArea = document.getElementById('customEditArea');
+      dom.activeVersionBadge = document.getElementById('activeVersionBadge');
+      dom.resetEditBtn = document.getElementById('resetEditBtn');
+      dom.editModeHint = document.getElementById('editModeHint');
+
+      dom.openAddModalBtn = document.getElementById('openAddModalBtn');
+      dom.versionCountBadge = document.getElementById('versionCountBadge');
+      dom.versionsGrid = document.getElementById('versionsGrid');
+      dom.emptyCustomState = document.getElementById('emptyCustomState');
+      dom.emptyAddVersionBtn = document.getElementById('emptyAddVersionBtn');
+
+      dom.versionModal = document.getElementById('versionModal');
+      dom.modalBackdrop = document.getElementById('modalBackdrop');
+      dom.modalTitle = document.getElementById('modalTitle');
+      dom.closeModalBtn = document.getElementById('closeModalBtn');
+      dom.versionForm = document.getElementById('versionForm');
+      dom.modalEmojiPicker = document.getElementById('modalEmojiPicker');
+      dom.modalTitleInput = document.getElementById('modalTitleInput');
+      dom.modalTagInput = document.getElementById('modalTagInput');
+      dom.modalSalutationInput = document.getElementById('modalSalutationInput');
+      dom.modalBodyInput = document.getElementById('modalBodyInput');
+      dom.modalClosingInput = document.getElementById('modalClosingInput');
+      dom.insertNameBtn = document.getElementById('insertNameBtn');
+      dom.insertSenderBtn = document.getElementById('insertSenderBtn');
+      dom.modalLivePreview = document.getElementById('modalLivePreview');
+      dom.modalErrorMsg = document.getElementById('modalErrorMsg');
+      dom.deleteVersionBtn = document.getElementById('deleteVersionBtn');
+      dom.cancelModalBtn = document.getElementById('cancelModalBtn');
+
+      dom.toast = document.getElementById('toast');
+      dom.toastText = document.getElementById('toastText');
+    }
+
+    // ==================== 4. 渲染預覽小卡與控制項 ====================
+
+    function setPanelTab(tab) {
+      state.activePanelTab = tab;
+      dom.panelDesign.classList.toggle('hidden', tab !== 'design');
+      dom.panelText.classList.toggle('hidden', tab !== 'text');
+      document.querySelectorAll('.panel-tab').forEach((btn) => {
+        const active = btn.dataset.panelTab === tab;
+        btn.classList.toggle('bg-amber-300', active);
+        btn.classList.toggle('text-red-950', active);
+        btn.classList.toggle('font-bold', active);
+        btn.classList.toggle('text-amber-100/85', !active);
+        btn.classList.toggle('font-medium', !active);
+      });
+    }
+
+    function applyButtonActiveState(selector, dataKey, activeVal) {
+      document.querySelectorAll(selector).forEach((btn) => {
+        const isActive = btn.dataset[dataKey] === activeVal;
+        btn.classList.toggle('border-amber-300', isActive);
+        btn.classList.toggle('bg-amber-300/25', isActive);
+        btn.classList.toggle('text-amber-100', isActive);
+        btn.classList.toggle('font-bold', isActive);
+        btn.classList.toggle('border-white/15', !isActive);
+        btn.classList.toggle('bg-white/5', !isActive);
+        btn.classList.toggle('text-amber-100/80', !isActive);
+      });
+    }
+
+    function renderPreviewCard(skipTextareaSync = false) {
+      const theme = THEMES[state.selectedThemeId] || THEMES.crimson;
+      const version = getActiveVersion();
+      if (!version) return;
+
+      // 比例 class
+      dom.cardPreview.classList.remove('ratio-4x5', 'ratio-1x1', 'ratio-9x16');
+      dom.cardPreview.classList.add(`ratio-${state.selectedRatio}`);
+
+      // 套用色彩
+      dom.cardPreview.style.background = theme.background;
+      dom.cardPreview.style.color = theme.textColor;
+      dom.cardInnerBorder.style.borderColor = theme.borderColor;
+      dom.cardSecondBorder.style.borderColor = theme.borderColor;
+      dom.cardDivider.style.backgroundColor = theme.dividerColor;
+      dom.cardFooterBorder.style.borderColor = theme.footerBorder;
+      dom.cardBodyText.style.color = theme.bodyColor;
+
+      // 頂部斗方字牌或節慶插圖
+      if (state.topVisualMode === 'diamond') {
+        const charText = escapeHtml((state.diamondChar || '春').trim().slice(0, 2) || '春');
+        const sizeClass = charText.length > 1 ? 'text-xl' : 'text-3xl';
+        dom.cardTopVisual.innerHTML = `
+          <div class="diamond-seal w-14 h-14 sm:w-16 sm:h-16 rounded-lg border-2 flex items-center justify-center my-1.5" style="background:${theme.diamondBg}; border-color:${theme.diamondBorder}; color:${theme.diamondText};">
+            <span class="diamond-seal-inner font-serif-festive font-black ${sizeClass} leading-none">${charText}</span>
+          </div>
+        `;
+      } else {
+        dom.cardTopVisual.innerHTML = getThemeEmblemSvg(theme.iconType, theme.accentColor);
+      }
+      dom.diamondCharControls.classList.toggle('hidden', state.topVisualMode !== 'diamond');
+
+      // 主標題與副標
+      dom.cardHeading.textContent = state.headingText;
+      dom.cardHeading.classList.toggle('hidden', !state.headingText.trim());
+      dom.cardSubheading.textContent = state.subheadingText;
+      dom.cardSubheading.classList.toggle('hidden', !state.subheadingText.trim());
+
+      // 對齊與字級
+      dom.cardTextBlock.classList.toggle('text-center', state.textAlign === 'center');
+      dom.cardTextBlock.classList.toggle('text-left', state.textAlign !== 'center');
+
+      dom.cardBodyText.classList.remove('text-xs', 'sm:text-sm', 'text-sm', 'sm:text-base', 'text-base', 'sm:text-lg', 'leading-6', 'leading-7', 'sm:leading-8', 'leading-9');
+      if (state.fontSize === 'sm') {
+        dom.cardBodyText.classList.add('text-xs', 'sm:text-sm', 'leading-6');
+      } else if (state.fontSize === 'lg') {
+        dom.cardBodyText.classList.add('text-base', 'sm:text-lg', 'leading-9');
+      } else {
+        dom.cardBodyText.classList.add('text-sm', 'sm:text-base', 'leading-7', 'sm:leading-8');
+      }
+
+      // 內文與落款
+      const salutation = renderSalutation(version);
+      const body = state.isCustomEditingPreview ? state.customPreviewText : renderBody(version);
+      const closing = renderClosing(version);
+
+      dom.cardSalutation.textContent = salutation;
+      dom.cardBodyText.textContent = body;
+      dom.cardSignature.textContent = closing;
+
+      // 印章落款
+      const sealTrim = state.sealText.trim();
+      if (sealTrim) {
+        dom.cardSealBox.classList.remove('hidden');
+        dom.cardSealBox.textContent = sealTrim;
+        dom.cardSealBox.style.backgroundColor = theme.sealBg;
+        dom.cardSealBox.style.borderColor = theme.sealBorder;
+        dom.cardSealBox.style.color = theme.sealText;
+      } else {
+        dom.cardSealBox.classList.add('hidden');
+      }
+
+      // 版本微調狀態
+      dom.activeVersionBadge.textContent = state.isCustomEditingPreview
+        ? `${version.title}（微調）`
+        : version.title;
+      dom.resetEditBtn.classList.toggle('hidden', !state.isCustomEditingPreview);
+      dom.editModeHint.classList.toggle('hidden', !state.isCustomEditingPreview);
+
+      if (!skipTextareaSync && dom.customEditArea) {
+        dom.customEditArea.value = body;
+      }
+
+      // 更新編輯器按鈕選中狀態
+      document.querySelectorAll('.theme-btn').forEach((btn) => {
+        const isActive = btn.dataset.theme === state.selectedThemeId;
+        btn.classList.toggle('border-amber-300', isActive);
+        btn.classList.toggle('bg-white/20', isActive);
+        btn.classList.toggle('ring-2', isActive);
+        btn.classList.toggle('ring-amber-300/35', isActive);
+        btn.classList.toggle('border-white/15', !isActive);
+        btn.classList.toggle('bg-white/5', !isActive);
+      });
+      applyButtonActiveState('.ratio-btn', 'ratio', state.selectedRatio);
+      applyButtonActiveState('.visual-btn', 'visual', state.topVisualMode);
+      applyButtonActiveState('.align-btn', 'align', state.textAlign);
+      applyButtonActiveState('.fontsize-btn', 'fontsize', state.fontSize);
+    }
+
+    // ==================== 5. 渲染多版本祝福清單 ====================
+
+    function setActiveFilter(category) {
+      state.filterCategory = category;
+      document.querySelectorAll('.filter-tab').forEach((tab) => {
+        const active = tab.dataset.filter === category;
+        tab.classList.toggle('bg-amber-300', active);
+        tab.classList.toggle('text-red-950', active);
+        tab.classList.toggle('font-bold', active);
+        tab.classList.toggle('bg-white/10', !active);
+        tab.classList.toggle('text-amber-50', !active);
+        tab.classList.toggle('font-medium', !active);
+      });
+    }
+
+    function updateFilterTabCounts() {
+      const counts = {
+        all: greetingVersions.length,
+        custom: greetingVersions.filter((v) => v.isCustom).length,
+        family: greetingVersions.filter((v) => v.category === 'family').length,
+        warm: greetingVersions.filter((v) => v.category === 'warm').length,
+        work: greetingVersions.filter((v) => v.category === 'work').length,
+        funny: greetingVersions.filter((v) => v.category === 'funny').length,
+        romantic: greetingVersions.filter((v) => v.category === 'romantic').length,
+        short: greetingVersions.filter((v) => v.category === 'short').length
+      };
+      Object.keys(counts).forEach((key) => {
+        const el = document.querySelector(`[data-count="${key}"]`);
+        if (el) el.textContent = counts[key];
+      });
+      if (dom.versionCountBadge) {
+        dom.versionCountBadge.textContent = `共 ${counts.all} 個版本`;
+      }
+    }
+
+    function getFilteredVersions() {
+      if (state.filterCategory === 'all') return greetingVersions;
+      if (state.filterCategory === 'custom') return greetingVersions.filter((v) => v.isCustom);
+      return greetingVersions.filter((v) => v.category === state.filterCategory);
+    }
+
+    function createVersionCardElement(version) {
+      const isSelected = version.id === state.selectedVersionId;
+      const card = document.createElement('article');
+      card.dataset.versionId = version.id;
+      card.className = [
+        'rounded-3xl p-5 flex flex-col justify-between gap-4 border transition backdrop-blur-md',
+        isSelected
+          ? 'bg-red-900/55 border-amber-300/80 ring-2 ring-amber-300/25 shadow-xl'
+          : 'bg-black/25 hover:bg-black/35 border-amber-200/15'
+      ].join(' ');
+
+      const customBadge = version.isCustom
+        ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-300/25 border border-amber-300/45 text-amber-200">自訂</span>'
+        : '';
+
+      const selectedBadge = isSelected
+        ? '<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-300 text-red-950 shrink-0">預覽中</span>'
+        : '';
+
+      const tagHtml = version.tag
+        ? `<span class="text-[11px] text-amber-200/75">${escapeHtml(version.tag)}</span>`
+        : '';
+
+      card.innerHTML = `
+        <div class="space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="text-2xl leading-none shrink-0" aria-hidden="true">${escapeHtml(version.emoji || '🧧')}</span>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <h3 class="text-base font-bold text-amber-50 truncate">${escapeHtml(version.title)}</h3>
+                  ${customBadge}
+                </div>
+                ${tagHtml}
+              </div>
+            </div>
+            ${selectedBadge}
+          </div>
+
+          <div class="rounded-2xl bg-black/30 border border-white/10 p-4 text-sm leading-relaxed text-amber-50/95 space-y-2 break-words">
+            <p class="js-card-salutation font-semibold text-amber-200"></p>
+            <p class="js-card-body whitespace-pre-line opacity-95"></p>
+            <p class="js-card-closing text-right text-xs text-amber-200/80 pt-1"></p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            data-action="apply"
+            data-id="${escapeHtml(version.id)}"
+            class="flex-1 min-w-[110px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer ${
+              isSelected
+                ? 'bg-amber-300 text-red-950 hover:bg-amber-200'
+                : 'bg-red-800/85 text-amber-50 hover:bg-red-700'
+            }"
+          >
+            ${isSelected ? '目前使用中' : '套用至小卡'}
+          </button>
+
+          <button
+            type="button"
+            data-action="copy"
+            data-id="${escapeHtml(version.id)}"
+            class="inline-flex items-center justify-center px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-amber-50 text-xs sm:text-sm font-medium transition cursor-pointer"
+          >
+            複製
+          </button>
+
+          <button
+            type="button"
+            data-action="edit"
+            data-id="${escapeHtml(version.id)}"
+            class="inline-flex items-center justify-center px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-amber-200 text-xs sm:text-sm font-medium transition cursor-pointer"
+          >
+            編輯
+          </button>
+        </div>
+      `;
+
+      card.querySelector('.js-card-salutation').textContent = renderSalutation(version);
+      card.querySelector('.js-card-body').textContent = renderBody(version);
+      card.querySelector('.js-card-closing').textContent = renderClosing(version);
+      return card;
+    }
+
+    function initVersionsGrid() {
+      updateFilterTabCounts();
+      const list = getFilteredVersions();
+      dom.versionsGrid.innerHTML = '';
+
+      if (list.length === 0 && state.filterCategory === 'custom') {
+        dom.emptyCustomState.classList.remove('hidden');
+        dom.versionsGrid.classList.add('hidden');
+        return;
+      }
+
+      dom.emptyCustomState.classList.add('hidden');
+      dom.versionsGrid.classList.remove('hidden');
+
+      const fragment = document.createDocumentFragment();
+      list.forEach((v) => fragment.appendChild(createVersionCardElement(v)));
+      dom.versionsGrid.appendChild(fragment);
+    }
+
+    function updateVersionsGridTextOnly() {
+      const cards = dom.versionsGrid.querySelectorAll('[data-version-id]');
+      cards.forEach((card) => {
+        const version = greetingVersions.find((v) => v.id === card.dataset.versionId);
+        if (!version) return;
+        const salEl = card.querySelector('.js-card-salutation');
+        const bodyEl = card.querySelector('.js-card-body');
+        const closeEl = card.querySelector('.js-card-closing');
+        if (salEl) salEl.textContent = renderSalutation(version);
+        if (bodyEl) bodyEl.textContent = renderBody(version);
+        if (closeEl) closeEl.textContent = renderClosing(version);
+      });
+    }
+
+    function selectVersion(versionId, shouldScroll = true) {
+      const found = greetingVersions.find((v) => v.id === versionId);
+      if (!found) return;
+      state.selectedVersionId = found.id;
+      state.isCustomEditingPreview = false;
+      state.customPreviewText = '';
+      renderPreviewCard();
+      initVersionsGrid();
+      if (shouldScroll && dom.editorSection) {
+        dom.editorSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    // ==================== 6. 新增 / 編輯自訂版本彈窗 ====================
+
+    function renderModalEmojiPicker() {
+      dom.modalEmojiPicker.innerHTML = '';
+      MODAL_EMOJIS.forEach((emoji) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = emoji;
+        btn.setAttribute('aria-label', `選擇圖示 ${emoji}`);
+        const active = emoji === state.modalSelectedEmoji;
+        btn.className = [
+          'w-10 h-10 rounded-xl text-xl flex items-center justify-center border transition cursor-pointer',
+          active
+            ? 'bg-amber-300/30 border-amber-300 ring-2 ring-amber-300/30 scale-105'
+            : 'bg-white/5 hover:bg-white/15 border-white/15'
+        ].join(' ');
+        btn.addEventListener('click', () => {
+          state.modalSelectedEmoji = emoji;
+          renderModalEmojiPicker();
+        });
+        dom.modalEmojiPicker.appendChild(btn);
+      });
+    }
+
+    function updateModalLivePreview() {
+      const draftVersion = {
+        salutationTpl: dom.modalSalutationInput.value.trim() || '親愛的 {name}：',
+        bodyTpl: dom.modalBodyInput.value || '（請輸入祝福語內文）',
+        closingTpl: dom.modalClosingInput.value.trim() || '{sender} 恭賀',
+        defaultClosingNoSender: '恭祝 新春愉快'
+      };
+      const sal = renderSalutation(draftVersion);
+      const body = renderBody(draftVersion);
+      const close = renderClosing(draftVersion);
+      dom.modalLivePreview.textContent = `${sal}\n\n${body}\n\n${close}`;
+    }
+
+    function showModalError(msg) {
+      if (!msg) {
+        dom.modalErrorMsg.classList.add('hidden');
+        dom.modalErrorMsg.textContent = '';
+        return;
+      }
+      dom.modalErrorMsg.textContent = msg;
+      dom.modalErrorMsg.classList.remove('hidden');
+    }
+
+    function resetDeleteConfirmState() {
+      state.deleteConfirmPending = false;
+      dom.deleteVersionBtn.textContent = '刪除版本';
+      dom.deleteVersionBtn.classList.remove('bg-red-600', 'text-white');
+      dom.deleteVersionBtn.classList.add('bg-red-500/15', 'text-red-200');
+    }
+
+    function openVersionModal(versionId = null) {
+      state.editingVersionId = versionId;
+      state.lastFocusedModalField = dom.modalBodyInput;
+      showModalError('');
+      resetDeleteConfirmState();
+
+      if (versionId) {
+        const target = greetingVersions.find((v) => v.id === versionId);
+        if (!target) return;
+        dom.modalTitle.textContent = target.isCustom ? '編輯自訂過年賀詞' : '編輯過年賀詞版本';
+        state.modalSelectedEmoji = target.emoji || '🧧';
+        dom.modalTitleInput.value = target.title || '';
+        dom.modalTagInput.value = target.tag || '';
+        dom.modalSalutationInput.value = target.salutationTpl || '';
+        dom.modalBodyInput.value = target.bodyTpl || '';
+        dom.modalClosingInput.value = target.closingTpl || '';
+        dom.deleteVersionBtn.classList.toggle('hidden', !target.isCustom);
+      } else {
+        dom.modalTitle.textContent = '新增自訂過年賀詞';
+        state.modalSelectedEmoji = '🧧';
+        dom.modalTitleInput.value = '';
+        dom.modalTagInput.value = '我的自訂';
+        dom.modalSalutationInput.value = '親愛的 {name}：';
+        dom.modalBodyInput.value = '';
+        dom.modalClosingInput.value = '{sender} 恭賀';
+        dom.deleteVersionBtn.classList.add('hidden');
+      }
+
+      renderModalEmojiPicker();
+      updateModalLivePreview();
+      dom.versionModal.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+
+      setTimeout(() => {
+        if (!versionId && dom.modalTitleInput) dom.modalTitleInput.focus();
+        else if (dom.modalBodyInput) dom.modalBodyInput.focus();
+      }, 60);
+    }
+
+    function closeVersionModal() {
+      dom.versionModal.classList.add('hidden');
+      document.body.style.overflow = '';
+      state.editingVersionId = null;
+      resetDeleteConfirmState();
+      showModalError('');
+    }
+
+    function insertTokenIntoModalField(token) {
+      const target = state.lastFocusedModalField || dom.modalBodyInput;
+      if (!target) return;
+      const start = typeof target.selectionStart === 'number' ? target.selectionStart : target.value.length;
+      const end = typeof target.selectionEnd === 'number' ? target.selectionEnd : target.value.length;
+      target.value = target.value.slice(0, start) + token + target.value.slice(end);
+      target.focus();
+      const nextPos = start + token.length;
+      try {
+        target.setSelectionRange(nextPos, nextPos);
+      } catch (_) {}
+      updateModalLivePreview();
+    }
+
+    function handleSaveVersion(event) {
+      event.preventDefault();
+      const title = dom.modalTitleInput.value.trim();
+      const tag = dom.modalTagInput.value.trim() || '我的自訂';
+      const salutationTpl = dom.modalSalutationInput.value.trim() || '親愛的 {name}：';
+      const bodyTpl = dom.modalBodyInput.value.trim();
+      const closingTpl = dom.modalClosingInput.value.trim() || '{sender} 恭賀';
+
+      if (!title) {
+        showModalError('請先輸入「版本名稱」。');
+        dom.modalTitleInput.focus();
+        return;
+      }
+      if (!bodyTpl) {
+        showModalError('請先輸入「祝福語內文」。');
+        dom.modalBodyInput.focus();
+        return;
+      }
+
+      let activeId = state.editingVersionId;
+      const isNew = !activeId;
+
+      if (activeId) {
+        const target = greetingVersions.find((v) => v.id === activeId);
+        if (target) {
+          target.title = title;
+          target.tag = tag;
+          target.emoji = state.modalSelectedEmoji;
+          target.salutationTpl = salutationTpl;
+          target.bodyTpl = bodyTpl;
+          target.closingTpl = closingTpl;
+        }
+        showToast(`已更新「${title}」`);
+      } else {
+        activeId = `custom-${Date.now()}`;
+        greetingVersions.unshift({
+          id: activeId,
+          title,
+          tag,
+          category: 'custom',
+          emoji: state.modalSelectedEmoji,
+          isCustom: true,
+          salutationTpl,
+          bodyTpl,
+          closingTpl,
+          defaultClosingNoSender: '恭祝 新春愉快'
+        });
+        showToast(`已新增自訂版本「${title}」`);
+      }
+
+      if (isNew && state.filterCategory !== 'all' && state.filterCategory !== 'custom') {
+        setActiveFilter('custom');
+      }
+
+      state.selectedVersionId = activeId;
+      state.isCustomEditingPreview = false;
+      state.customPreviewText = '';
+      closeVersionModal();
+      initVersionsGrid();
+      renderPreviewCard();
+    }
+
+    function handleDeleteCustomVersion() {
+      if (!state.editingVersionId) return;
+      if (!state.deleteConfirmPending) {
+        state.deleteConfirmPending = true;
+        dom.deleteVersionBtn.textContent = '確定刪除？再點一次';
+        dom.deleteVersionBtn.classList.remove('bg-red-500/15', 'text-red-200');
+        dom.deleteVersionBtn.classList.add('bg-red-600', 'text-white');
+        return;
+      }
+
+      const idx = greetingVersions.findIndex((v) => v.id === state.editingVersionId);
+      if (idx === -1) return;
+      const removedTitle = greetingVersions[idx].title;
+      greetingVersions.splice(idx, 1);
+
+      if (state.selectedVersionId === state.editingVersionId) {
+        state.selectedVersionId = greetingVersions[0] ? greetingVersions[0].id : '';
+        state.isCustomEditingPreview = false;
+        state.customPreviewText = '';
+      }
+
+      closeVersionModal();
+      initVersionsGrid();
+      renderPreviewCard();
+      showToast(`已刪除「${removedTitle}」`);
+    }
+
+    // ==================== 7. 匯出高畫質 PNG 小卡 ====================
+
+    function drawRoundedRectPath(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    function wrapTextLines(ctx, text, maxWidth) {
+      const paragraphs = String(text || '').split('\n');
+      const lines = [];
+      paragraphs.forEach((para) => {
+        if (!para) {
+          lines.push('');
+          return;
+        }
+        let current = '';
+        for (const ch of para) {
+          const testLine = current + ch;
+          if (ctx.measureText(testLine).width > maxWidth && current.length > 0) {
+            lines.push(current);
+            current = ch;
+          } else {
+            current = testLine;
+          }
+        }
+        if (current) lines.push(current);
+      });
+      return lines;
+    }
+
+    function drawCanvasTopVisual(ctx, cx, cy, theme) {
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      if (state.topVisualMode === 'diamond') {
+        const size = 108;
+        ctx.save();
+        ctx.rotate(Math.PI / 4);
+        ctx.fillStyle = theme.diamondBg;
+        ctx.strokeStyle = theme.diamondBorder;
+        ctx.lineWidth = 5;
+        drawRoundedRectPath(ctx, -size / 2, -size / 2, size, size, 14);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        const ch = (state.diamondChar || '春').trim().slice(0, 2) || '春';
+        ctx.fillStyle = theme.diamondText;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = `900 ${ch.length > 1 ? 46 : 66}px "Noto Serif TC", serif`;
+        ctx.fillText(ch, 0, 4);
+      } else if (theme.iconType === 'blossom') {
+        ctx.strokeStyle = '#5b3a29';
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-64, 34);
+        ctx.quadraticCurveTo(0, -4, 62, -26);
+        ctx.stroke();
+
+        const drawFlower = (fx, fy, fr) => {
+          ctx.fillStyle = '#dc2626';
+          for (let i = 0; i < 5; i++) {
+            const a = (Math.PI * 2 * i) / 5 - Math.PI / 2;
+            ctx.beginPath();
+            ctx.arc(fx + Math.cos(a) * fr * 1.15, fy + Math.sin(a) * fr * 1.15, fr, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.fillStyle = '#fde68a';
+          ctx.beginPath();
+          ctx.arc(fx, fy, fr * 0.55, 0, Math.PI * 2);
+          ctx.fill();
+        };
+        drawFlower(-12, -2, 14);
+        drawFlower(34, -20, 10);
+      } else if (theme.iconType === 'ingot') {
+        ctx.fillStyle = theme.accentColor;
+        ctx.beginPath();
+        ctx.ellipse(0, -10, 32, 20, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f59e0b';
+        ctx.strokeStyle = '#fef3c7';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(-54, -2);
+        ctx.quadraticCurveTo(0, 26, 54, -2);
+        ctx.quadraticCurveTo(46, 38, 0, 38);
+        ctx.quadraticCurveTo(-46, 38, -54, -2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (theme.iconType === 'orange') {
+        ctx.fillStyle = '#15803d';
+        ctx.beginPath();
+        ctx.ellipse(-18, -42, 18, 9, -0.45, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(18, -40, 15, 8, 0.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f97316';
+        ctx.strokeStyle = theme.accentColor;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(0, 8, 42, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        // 紅金燈籠
+        ctx.strokeStyle = theme.accentColor;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(0, -64);
+        ctx.lineTo(0, -44);
+        ctx.stroke();
+        ctx.fillStyle = theme.accentColor;
+        drawRoundedRectPath(ctx, -22, -46, 44, 12, 4);
+        ctx.fill();
+        ctx.fillStyle = '#dc2626';
+        ctx.strokeStyle = theme.accentColor;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 44, 34, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = theme.accentColor;
+        drawRoundedRectPath(ctx, -22, 34, 44, 12, 4);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(0, 46);
+        ctx.lineTo(0, 68);
+        ctx.moveTo(-10, 46);
+        ctx.lineTo(-14, 66);
+        ctx.moveTo(10, 46);
+        ctx.lineTo(14, 66);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function exportCardAsPng() {
+      try {
+        const theme = THEMES[state.selectedThemeId] || THEMES.crimson;
+        const version = getActiveVersion();
+        if (!version) return;
+
+        // 依據所選比例決定高畫質輸出尺寸
+        const ratioMap = {
+          '4x5': { w: 1080, h: 1350 },
+          '1x1': { w: 1080, h: 1080 },
+          '9x16': { w: 1080, h: 1920 }
+        };
+        const { w: width, h: height } = ratioMap[state.selectedRatio] || ratioMap['4x5'];
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+
+        // 1. 背景漸層
+        const grad = ctx.createLinearGradient(0, 0, width, height);
+        grad.addColorStop(0, theme.canvasStops[0]);
+        grad.addColorStop(0.55, theme.canvasStops[1]);
+        grad.addColorStop(1, theme.canvasStops[2]);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, width, height);
+
+        // 2. 金箔細點裝飾
+        ctx.save();
+        const dustCount = Math.round(height / 32);
+        for (let i = 0; i < dustCount; i++) {
+          const sx = (i * 193 + 57) % width;
+          const sy = (i * 277 + 89) % height;
+          const sr = (i % 3) + 2;
+          ctx.fillStyle = theme.canvasDust;
+          ctx.beginPath();
+          ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // 3. 雙層回紋框線與四角菱形
+        const pad = 54;
+        ctx.save();
+        ctx.strokeStyle = theme.borderColor;
+        ctx.lineWidth = 4;
+        drawRoundedRectPath(ctx, pad, pad, width - pad * 2, height - pad * 2, 40);
+        ctx.stroke();
+
+        ctx.setLineDash([12, 10]);
+        ctx.lineWidth = 2;
+        drawRoundedRectPath(ctx, pad + 18, pad + 18, width - (pad + 18) * 2, height - (pad + 18) * 2, 30);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = theme.accentColor;
+        ctx.font = '26px serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('◆', pad + 44, pad + 46);
+        ctx.fillText('◆', width - pad - 44, pad + 46);
+        ctx.fillText('◆', pad + 44, height - pad - 46);
+        ctx.fillText('◆', width - pad - 44, height - pad - 46);
+        ctx.restore();
+
+        // 4. 頂部視覺、主標與副標
+        const isSquare = state.selectedRatio === '1x1';
+        const isStory = state.selectedRatio === '9x16';
+        const topCenterY = isStory ? 340 : isSquare ? 185 : 225;
+        drawCanvasTopVisual(ctx, width / 2, topCenterY, theme);
+
+        let headerCursorY = topCenterY + (state.topVisualMode === 'diamond' ? 128 : 118);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
+
+        if (state.headingText.trim()) {
+          ctx.fillStyle = theme.textColor;
+          ctx.font = '900 72px "Noto Serif TC", serif';
+          ctx.fillText(state.headingText.trim(), width / 2, headerCursorY);
+          headerCursorY += 54;
+        }
+
+        if (state.subheadingText.trim()) {
+          ctx.fillStyle = theme.textColor;
+          ctx.globalAlpha = 0.82;
+          ctx.font = '500 28px "Noto Sans TC", "Inter", sans-serif';
+          ctx.fillText(state.subheadingText.trim(), width / 2, headerCursorY);
+          ctx.globalAlpha = 1;
+          headerCursorY += 36;
+        }
+
+        ctx.fillStyle = theme.dividerColor;
+        drawRoundedRectPath(ctx, width / 2 - 70, headerCursorY, 140, 5, 3);
+        ctx.fill();
+
+        // 5. 稱呼與賀詞內文
+        const marginX = 148;
+        const maxTextW = width - marginX * 2;
+        const footerY = height - (isSquare ? 155 : isStory ? 245 : 185);
+        const bodyTopLimit = headerCursorY + 60;
+        const bodyBottomLimit = footerY - 60;
+        const availableH = Math.max(240, bodyBottomLimit - bodyTopLimit);
+
+        const sizeScale = state.fontSize === 'sm' ? 0.86 : state.fontSize === 'lg' ? 1.12 : 1;
+        let salFontSize = Math.round(48 * sizeScale);
+        let bodyFontSize = Math.round(40 * sizeScale);
+        let lineH = Math.round(bodyFontSize * 1.7);
+
+        const salText = renderSalutation(version);
+        const bodyText = state.isCustomEditingPreview ? state.customPreviewText : renderBody(version);
+
+        ctx.font = `700 ${salFontSize}px "Noto Serif TC", sans-serif`;
+        let salLines = wrapTextLines(ctx, salText, maxTextW);
+        ctx.font = `400 ${bodyFontSize}px "Noto Sans TC", sans-serif`;
+        let bodyLines = wrapTextLines(ctx, bodyText, maxTextW);
+
+        // 自動縮放避免文字超出區塊
+        const calcHeight = () => salLines.length * (salFontSize * 1.38) + 30 + bodyLines.length * lineH;
+        while (calcHeight() > availableH && bodyFontSize > 26) {
+          bodyFontSize -= 2;
+          salFontSize = Math.max(30, salFontSize - 2);
+          lineH = Math.round(bodyFontSize * 1.62);
+          ctx.font = `700 ${salFontSize}px "Noto Serif TC", sans-serif`;
+          salLines = wrapTextLines(ctx, salText, maxTextW);
+          ctx.font = `400 ${bodyFontSize}px "Noto Sans TC", sans-serif`;
+          bodyLines = wrapTextLines(ctx, bodyText, maxTextW);
+        }
+
+        const totalH = calcHeight();
+        let cursorY = bodyTopLimit + Math.max(0, (availableH - totalH) / 2) + salFontSize * 0.85;
+        const drawX = state.textAlign === 'center' ? width / 2 : marginX;
+        ctx.textAlign = state.textAlign === 'center' ? 'center' : 'left';
+
+        ctx.fillStyle = theme.textColor;
+        ctx.font = `700 ${salFontSize}px "Noto Serif TC", sans-serif`;
+        salLines.forEach((line) => {
+          ctx.fillText(line, drawX, cursorY);
+          cursorY += salFontSize * 1.38;
+        });
+
+        cursorY += 26;
+        ctx.fillStyle = theme.bodyColor;
+        ctx.font = `400 ${bodyFontSize}px "Noto Sans TC", sans-serif`;
+        bodyLines.forEach((line) => {
+          if (!line) {
+            cursorY += Math.round(lineH * 0.5);
+          } else {
+            ctx.fillText(line, drawX, cursorY);
+            cursorY += lineH;
+          }
+        });
+
+        // 6. 底部細線、印章落款與署名
+        ctx.strokeStyle = theme.footerBorder;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(marginX, footerY);
+        ctx.lineTo(width - marginX, footerY);
+        ctx.stroke();
+
+        const sealTrim = state.sealText.trim();
+        if (sealTrim) {
+          ctx.font = '700 28px "Noto Serif TC", serif';
+          const textW = ctx.measureText(sealTrim).width;
+          const stampW = Math.max(110, textW + 34);
+          const stampH = 54;
+          const stampX = marginX;
+          const stampY = footerY + 26;
+
+          ctx.fillStyle = theme.sealBg;
+          ctx.strokeStyle = theme.sealBorder;
+          ctx.lineWidth = 3.5;
+          drawRoundedRectPath(ctx, stampX, stampY, stampW, stampH, 10);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = theme.sealText;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(sealTrim, stampX + stampW / 2, stampY + stampH / 2 + 1);
+        }
+
+        ctx.fillStyle = theme.textColor;
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'alphabetic';
+        ctx.font = '700 38px "Noto Serif TC", serif';
+        ctx.fillText(renderClosing(version), width - marginX, footerY + 64);
+
+        // 下載圖檔
+        const safeName = (state.recipientName.trim() || '2027').replace(/[\\/:*?"<>|]/g, '_');
+        const link = document.createElement('a');
+        link.download = `過年小卡_${safeName}.png`;
+
+        if (typeof canvas.toBlob === 'function') {
+          canvas.toBlob((blob) => {
+            if (!blob) {
+              link.href = canvas.toDataURL('image/png');
+              document.body.appendChild(link);
+              link.click();
+              document.body.removeChild(link);
+              showToast('已下載過年小卡 PNG');
+              return;
+            }
+            const url = URL.createObjectURL(blob);
+            link.href = url;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+            showToast('已下載高畫質過年小卡 PNG');
+          }, 'image/png');
+        } else {
+          link.href = canvas.toDataURL('image/png');
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          showToast('已下載高畫質過年小卡 PNG');
+        }
+      } catch (err) {
+        console.error('匯出 PNG 失敗：', err);
+        showToast('產生圖片時發生錯誤，請稍後再試');
+      }
+    }
+
+    // ==================== 8. 背景金箔與梅花花瓣飄落動畫 ====================
+
+    let petals = [];
+    let confettiCtx = null;
+    let viewW = 0;
+    let viewH = 0;
+
+    function resizeConfettiCanvas() {
+      if (!dom.confettiCanvas) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      viewW = window.innerWidth;
+      viewH = window.innerHeight;
+      dom.confettiCanvas.width = viewW * dpr;
+      dom.confettiCanvas.height = viewH * dpr;
+      dom.confettiCanvas.style.width = `${viewW}px`;
+      dom.confettiCanvas.style.height = `${viewH}px`;
+      confettiCtx = dom.confettiCanvas.getContext('2d');
+      confettiCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const count = Math.min(55, Math.max(24, Math.floor((viewW * viewH) / 26000)));
+      petals = Array.from({ length: count }, (_, idx) => ({
+        x: Math.random() * viewW,
+        y: Math.random() * viewH,
+        size: Math.random() * 5 + 3,
+        speedY: Math.random() * 0.8 + 0.35,
+        drift: Math.random() * 0.6 - 0.3,
+        angle: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 0.03,
+        isGold: idx % 3 !== 0,
+        opacity: Math.random() * 0.45 + 0.2
+      }));
+    }
+
+    function animateConfetti() {
+      if (confettiCtx) {
+        confettiCtx.clearRect(0, 0, viewW, viewH);
+        if (state.confettiEnabled) {
+          petals.forEach((p) => {
+            p.y += p.speedY;
+            p.x += p.drift + Math.sin(p.angle) * 0.35;
+            p.angle += p.rotSpeed;
+
+            if (p.y > viewH + 14) {
+              p.y = -14;
+              p.x = Math.random() * viewW;
+            }
+            if (p.x > viewW + 14) p.x = -14;
+            if (p.x < -14) p.x = viewW + 14;
+
+            confettiCtx.save();
+            confettiCtx.translate(p.x, p.y);
+            confettiCtx.rotate(p.angle);
+            confettiCtx.globalAlpha = p.opacity;
+            if (p.isGold) {
+              // 金箔碎片
+              confettiCtx.fillStyle = '#fcd34d';
+              confettiCtx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.66);
+            } else {
+              // 梅花花瓣
+              confettiCtx.fillStyle = '#fda4af';
+              confettiCtx.beginPath();
+              confettiCtx.ellipse(0, 0, p.size * 0.65, p.size * 0.4, 0, 0, Math.PI * 2);
+              confettiCtx.fill();
+            }
+            confettiCtx.restore();
+          });
+        }
+      }
+      requestAnimationFrame(animateConfetti);
+    }
+
+    function initConfetti() {
+      if (!dom.confettiCanvas) return;
+      resizeConfettiCanvas();
+      window.addEventListener('resize', resizeConfettiCanvas);
+      animateConfetti();
+    }
+
+    // ==================== 9. 溫潤五聲新春樂音（內建 Web Audio API） ====================
+
+    let audioCtx = null;
+    let musicLoopTimer = null;
+    let noteIndex = 0;
+
+    // 輕快五聲音階「喜氣迎春」旋律 (Hz, 秒)
+    const FESTIVE_MELODY = [
+      [523.25, 0.28], [523.25, 0.28], [523.25, 0.28], [659.25, 0.42],
+      [587.33, 0.28], [587.33, 0.28], [587.33, 0.28], [440.0, 0.42],
+      [523.25, 0.28], [587.33, 0.28], [659.25, 0.28], [783.99, 0.45],
+      [659.25, 0.28], [587.33, 0.28], [523.25, 0.65],
+      [783.99, 0.28], [880.0, 0.28], [783.99, 0.28], [659.25, 0.42],
+      [587.33, 0.28], [659.25, 0.28], [523.25, 0.42],
+      [440.0, 0.28], [523.25, 0.28], [587.33, 0.28], [440.0, 0.28],
+      [392.0, 0.28], [523.25, 0.78]
+    ];
+
+    function playPluckNote(freq, dur) {
+      if (!audioCtx || freq <= 0) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const overtone = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      const overGain = audioCtx.createGain();
+
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      overtone.type = 'sine';
+      overtone.frequency.setValueAtTime(freq * 2, now);
+      overGain.gain.setValueAtTime(0.03, now);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.09, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + dur + 0.48);
+
+      osc.connect(gain);
+      overtone.connect(overGain);
+      overGain.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc.start(now);
+      overtone.start(now);
+      osc.stop(now + dur + 0.55);
+      overtone.stop(now + dur + 0.55);
+    }
+
+    function scheduleNextFestiveNote() {
+      if (!state.musicPlaying) return;
+      const [freq, dur] = FESTIVE_MELODY[noteIndex % FESTIVE_MELODY.length];
+      playPluckNote(freq, dur);
+      noteIndex = (noteIndex + 1) % FESTIVE_MELODY.length;
+      musicLoopTimer = setTimeout(scheduleNextFestiveNote, dur * 1000 + 60);
+    }
+
+    function toggleMusicBox() {
+      try {
+        if (!state.musicPlaying) {
+          const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtxClass) {
+            showToast('目前裝置不支援內建樂音');
+            return;
+          }
+          if (!audioCtx) audioCtx = new AudioCtxClass();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          state.musicPlaying = true;
+          dom.musicToggleBtn.setAttribute('aria-pressed', 'true');
+          dom.musicToggleBtn.classList.add('border-amber-300/60', 'bg-amber-300/20');
+          dom.musicToggleLabel.textContent = '新春樂音：開';
+          scheduleNextFestiveNote();
+          showToast('已開啟新春五聲樂音');
+        } else {
+          state.musicPlaying = false;
+          if (musicLoopTimer) clearTimeout(musicLoopTimer);
+          dom.musicToggleBtn.setAttribute('aria-pressed', 'false');
+          dom.musicToggleBtn.classList.remove('border-amber-300/60', 'bg-amber-300/20');
+          dom.musicToggleLabel.textContent = '新春樂音：關';
+          showToast('已暫停新春樂音');
+        }
+      } catch (err) {
+        console.error('音效播放失敗：', err);
+        showToast('音效播放受限，請再試一次');
+      }
+    }
+
+    // ==================== 10. 事件綁定與初始化 ====================
+
+    function syncClearButtons() {
+      dom.clearRecipientBtn.classList.toggle('hidden', dom.recipientInput.value.length === 0);
+      dom.clearSenderBtn.classList.toggle('hidden', dom.senderInput.value.length === 0);
+    }
+
+    function bindEvents() {
+      // 飄落金箔開關
+      dom.confettiToggleBtn.addEventListener('click', () => {
+        state.confettiEnabled = !state.confettiEnabled;
+        dom.confettiToggleBtn.setAttribute('aria-pressed', String(state.confettiEnabled));
+        dom.confettiToggleLabel.textContent = state.confettiEnabled ? '金箔花瓣：開' : '金箔花瓣：關';
+      });
+
+      // 新春樂音開關
+      dom.musicToggleBtn.addEventListener('click', toggleMusicBox);
+
+      // 收件人輸入與清除
+      dom.recipientInput.addEventListener('input', (e) => {
+        state.recipientName = e.target.value;
+        syncClearButtons();
+        renderPreviewCard(state.isCustomEditingPreview);
+        updateVersionsGridTextOnly();
+      });
+
+      dom.clearRecipientBtn.addEventListener('click', () => {
+        state.recipientName = '';
+        dom.recipientInput.value = '';
+        syncClearButtons();
+        renderPreviewCard(state.isCustomEditingPreview);
+        updateVersionsGridTextOnly();
+        dom.recipientInput.focus();
+      });
+
+      // 署名輸入與清除
+      dom.senderInput.addEventListener('input', (e) => {
+        state.senderName = e.target.value;
+        syncClearButtons();
+        renderPreviewCard(state.isCustomEditingPreview);
+        updateVersionsGridTextOnly();
+      });
+
+      dom.clearSenderBtn.addEventListener('click', () => {
+        state.senderName = '';
+        dom.senderInput.value = '';
+        syncClearButtons();
+        renderPreviewCard(state.isCustomEditingPreview);
+        updateVersionsGridTextOnly();
+        dom.senderInput.focus();
+      });
+
+      // 編輯器分頁切換
+      document.querySelectorAll('.panel-tab').forEach((btn) => {
+        btn.addEventListener('click', () => setPanelTab(btn.dataset.panelTab));
+      });
+
+      // 主題配色
+      document.querySelectorAll('.theme-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.theme;
+          if (!THEMES[id]) return;
+          state.selectedThemeId = id;
+          renderPreviewCard(true);
+        });
+      });
+
+      // 小卡比例
+      document.querySelectorAll('.ratio-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.selectedRatio = btn.dataset.ratio;
+          renderPreviewCard(true);
+        });
+      });
+
+      // 頂部裝飾模式（斗方字牌 / 插圖）
+      document.querySelectorAll('.visual-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.topVisualMode = btn.dataset.visual;
+          renderPreviewCard(true);
+        });
+      });
+
+      // 斗方單字輸入與快選
+      dom.diamondCharInput.addEventListener('input', (e) => {
+        state.diamondChar = e.target.value;
+        renderPreviewCard(true);
+      });
+
+      document.querySelectorAll('.quick-char-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const ch = btn.dataset.quickChar;
+          state.diamondChar = ch;
+          dom.diamondCharInput.value = ch;
+          renderPreviewCard(true);
+        });
+      });
+
+      // 印章落款
+      dom.sealTextInput.addEventListener('input', (e) => {
+        state.sealText = e.target.value;
+        renderPreviewCard(true);
+      });
+
+      // 封面主標與副標
+      dom.headingInput.addEventListener('input', (e) => {
+        state.headingText = e.target.value;
+        renderPreviewCard(true);
+      });
+
+      dom.subheadingInput.addEventListener('input', (e) => {
+        state.subheadingText = e.target.value;
+        renderPreviewCard(true);
+      });
+
+      // 對齊與字級
+      document.querySelectorAll('.align-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.textAlign = btn.dataset.align;
+          renderPreviewCard(true);
+        });
+      });
+
+      document.querySelectorAll('.fontsize-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.fontSize = btn.dataset.fontsize;
+          renderPreviewCard(true);
+        });
+      });
+
+      // 內文即時微調
+      dom.customEditArea.addEventListener('input', (e) => {
+        state.isCustomEditingPreview = true;
+        state.customPreviewText = e.target.value;
+        renderPreviewCard(true);
+      });
+
+      dom.resetEditBtn.addEventListener('click', () => {
+        state.isCustomEditingPreview = false;
+        state.customPreviewText = '';
+        renderPreviewCard();
+        showToast('已還原為該版本預設文字');
+      });
+
+      // 下載 PNG 與複製文字
+      dom.downloadCardBtn.addEventListener('click', exportCardAsPng);
+
+      dom.copyCurrentBtn.addEventListener('click', () => {
+        const version = getActiveVersion();
+        if (!version) return;
+        const overrideBody = state.isCustomEditingPreview ? state.customPreviewText : null;
+        copyTextToClipboard(getFullVersionText(version, overrideBody), '已複製目前小卡文字');
+      });
+
+      // 賀詞分類頁籤
+      document.querySelectorAll('.filter-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          setActiveFilter(tab.dataset.filter);
+          initVersionsGrid();
+        });
+      });
+
+      // 卡片操作（套用 / 複製 / 編輯）
+      dom.versionsGrid.addEventListener('click', (e) => {
+        const actionBtn = e.target.closest('button[data-action]');
+        if (!actionBtn) return;
+        const action = actionBtn.dataset.action;
+        const id = actionBtn.dataset.id;
+        const version = greetingVersions.find((v) => v.id === id);
+        if (!version) return;
+
+        if (action === 'apply') {
+          selectVersion(id, true);
+          showToast(`已套用「${version.title}」`);
+        } else if (action === 'copy') {
+          copyTextToClipboard(getFullVersionText(version), `已複製「${version.title}」文字`);
+        } else if (action === 'edit') {
+          openVersionModal(id);
+        }
+      });
+
+      // 新增與編輯彈窗事件
+      dom.openAddModalBtn.addEventListener('click', () => openVersionModal(null));
+      dom.emptyAddVersionBtn.addEventListener('click', () => openVersionModal(null));
+      dom.closeModalBtn.addEventListener('click', closeVersionModal);
+      dom.cancelModalBtn.addEventListener('click', closeVersionModal);
+      dom.modalBackdrop.addEventListener('click', closeVersionModal);
+
+      [dom.modalSalutationInput, dom.modalBodyInput, dom.modalClosingInput].forEach((el) => {
+        el.addEventListener('focus', () => {
+          state.lastFocusedModalField = el;
+        });
+        el.addEventListener('input', updateModalLivePreview);
+      });
+
+      dom.insertNameBtn.addEventListener('click', () => insertTokenIntoModalField('{name}'));
+      dom.insertSenderBtn.addEventListener('click', () => insertTokenIntoModalField('{sender}'));
+      dom.versionForm.addEventListener('submit', handleSaveVersion);
+      dom.deleteVersionBtn.addEventListener('click', handleDeleteCustomVersion);
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !dom.versionModal.classList.contains('hidden')) {
+          closeVersionModal();
+        }
+      });
+    }
+
+    function initApp() {
+      cacheDom();
+      setPanelTab('design');
+      setActiveFilter('all');
+      syncClearButtons();
+      renderPreviewCard();
+      initVersionsGrid();
+      bindEvents();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+
+    if (document.readyState === 'complete') {
+      initConfetti();
+    } else {
+      window.addEventListener('load', initConfetti);
+    }
+  </script>
+</body>
+</html>
