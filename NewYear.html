@@ -1,90 +1,1444 @@
-春
-新年好
-SHIN NEN HAO
-新年抽籤
-祝福小卡
-分享喜氣
-☾
-夜間
-去抽一支籤 →
-✳ 新春已至・好事正來
-把新年的 好意頭，送到 每個人身邊。
-一張線上的新春祝福箋。抽支好籤、寫下自己的祝福，把平安喜樂送給每一位想念的人。
-抽一支新年籤 ✧製作祝福小卡 ↓
-距離農曆新年
-2027.02.06
-00
-日
-00
-時
-00
-分
-00
-秒
-依此裝置本地時間更新
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fcf8f0">
+  <meta name="description" content="一張線上的新春祝福箋。抽支好籤、寫下祝福，下載一張屬於你的賀年小卡。">
+  <title>新年好｜把祝福送出去</title>
+  <style>
+    :root {
+      --red: #b8232f;
+      --deep: #8f202b;
+      --gold: #c69b59;
+      --cream: #fcf8f0;
+      --paper: #fffaf0;
+      --ink: #3c2b22;
+      --muted: #817366;
+      --line: #e9dfd0;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 78px; }
+    body {
+      margin: 0;
+      background: var(--cream);
+      color: var(--ink);
+      font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    }
+    button, a, textarea { font: inherit; }
+    a { color: inherit; text-decoration: none; }
+    button { cursor: pointer; }
+    .wrap { width: min(1100px, calc(100% - 40px)); margin: auto; }
+    .topbar {
+      height: 76px;
+      padding: 0 5vw;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #e8dfd2;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #7f2831;
+      font-family: "Songti TC", serif;
+      font-size: 18px;
+      letter-spacing: .12em;
+    }
+    .seal {
+      width: 36px;
+      height: 36px;
+      border: 1px solid var(--gold);
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: var(--red);
+    }
+    .brand small {
+      display: block;
+      margin-top: 3px;
+      color: #aa8c66;
+      font: 8px Georgia;
+      letter-spacing: .2em;
+    }
+    .nav { display: flex; gap: 28px; color: #796b5b; font-size: 12px; }
+    .nav a:hover { color: var(--red); }
+    .pill {
+      padding: 11px 15px;
+      border: 1px solid #ddcdb6;
+      color: #74343a;
+      font-size: 12px;
+    }
+    .theme-toggle {
+      min-height: 36px;
+      padding: 0 11px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border: 1px solid #ddcdb6;
+      background: transparent;
+      color: #71343a;
+      font-size: 11px;
+      letter-spacing: .03em;
+    }
+    .theme-toggle:hover { border-color: var(--red); background: #f7eee2; }
+    .hero {
+      min-height: 570px;
+      display: grid;
+      grid-template-columns: 1.05fr .95fr;
+      align-items: center;
+      gap: 25px;
+      padding-top: 35px;
+      padding-bottom: 45px;
+    }
+    .kicker {
+      color: #a07d52;
+      font: 10px Georgia, "Songti TC", serif;
+      letter-spacing: .19em;
+      text-transform: uppercase;
+    }
+    .hero h1 {
+      margin: 20px 0 15px;
+      font: 500 clamp(42px, 5.6vw, 64px)/1.35 "Songti TC", "Noto Serif TC", serif;
+      letter-spacing: .05em;
+    }
+    .hero h1 em { color: var(--red); font-style: normal; }
+    .lead { max-width: 430px; color: var(--muted); font-size: 14px; line-height: 2; }
+    .actions { display: flex; align-items: center; gap: 15px; flex-wrap: wrap; margin-top: 25px; }
+    .btn {
+      min-height: 43px;
+      padding: 0 17px;
+      border: 1px solid transparent;
+      border-radius: 2px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      font-size: 12px;
+      letter-spacing: .03em;
+      transition: .18s;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-red { background: var(--red); color: white; box-shadow: 0 7px 18px #98252b24; }
+    .btn-red:hover { background: #9f1f29; }
+    .btn-outline { border-color: #ddcdb6; background: transparent; color: #725d48; }
+    .btn-quiet { background: transparent; color: #987f5d; }
+    .new-year-countdown {
+      width: min(100%, 356px);
+      margin-top: 19px;
+      padding: 13px 16px 10px;
+      border: 1px solid #e6d7bf;
+      background: rgba(255, 250, 240, .86);
+      box-shadow: 0 8px 22px #6143260b;
+    }
+    .countdown-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #8d6e48;
+      font: 11px "Songti TC", "Noto Serif TC", serif;
+      letter-spacing: .09em;
+    }
+    .countdown-heading small { color: #b49b78; font: 9px Georgia, serif; letter-spacing: .12em; }
+    .countdown-units {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .countdown-unit {
+      display: flex;
+      justify-content: center;
+      align-items: baseline;
+      gap: 4px;
+      padding: 5px 3px;
+      border-right: 1px solid #eadfce;
+      color: #9d2832;
+      font-variant-numeric: tabular-nums;
+    }
+    .countdown-unit:last-child { border-right: 0; }
+    .countdown-unit strong { font: 500 22px Georgia, "Songti TC", serif; letter-spacing: .04em; }
+    .countdown-unit small { color: #9c8768; font-size: 9px; }
+    .countdown-hint { display: block; margin-top: 3px; color: #b19a7a; font-size: 8px; text-align: right; }
+    .countdown-finished { margin: 10px 0 0; color: #9d2832; font: 15px "Songti TC", serif; letter-spacing: .06em; }
+    .hero-art { height: 430px; position: relative; display: grid; place-items: center; }
+    .halo {
+      position: absolute;
+      width: min(78%, 350px);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: radial-gradient(circle at 44% 40%, #f4e7cc, #f4e8d2 48%, #f8f1e3 72%, transparent 73%);
+    }
+    .sun {
+      position: absolute;
+      top: 16%;
+      right: 15%;
+      width: 90px;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: #dab05a2c;
+    }
+    .lantern {
+      position: absolute;
+      z-index: 1;
+      width: 126px;
+      height: 220px;
+      filter: drop-shadow(0 15px 14px #6f302721);
+      transform-origin: top center;
+      animation: sway 5s ease-in-out infinite;
+    }
+    .lantern.one { top: 12%; right: 29%; }
+    .lantern.two {
+      width: 80px;
+      height: 145px;
+      top: 31%;
+      left: 16%;
+      transform: rotate(-8deg);
+      animation-delay: -2s;
+    }
+    .branch { position: absolute; z-index: 2; width: 230px; right: 4%; top: 9%; transform: rotate(10deg); }
+    .branch.low { width: 190px; right: auto; left: 1%; top: auto; bottom: 4%; transform: rotate(178deg); }
+    .art-tag {
+      position: absolute;
+      right: 6%;
+      bottom: 12%;
+      padding: 8px;
+      border: 1px solid var(--red);
+      color: var(--red);
+      font: 14px/1.4 "Songti TC", serif;
+      text-align: center;
+    }
+    .art-cap { position: absolute; bottom: 0; color: #b49a76; font: 9px Georgia; letter-spacing: .24em; }
+    .strip {
+      display: flex;
+      justify-content: center;
+      gap: clamp(10px, 3vw, 30px);
+      overflow: hidden;
+      white-space: nowrap;
+      padding: 17px 10px;
+      background: #f3eadc;
+      border-block: 1px solid #eee3d0;
+      color: #846d51;
+      font: 13px "Songti TC", serif;
+      letter-spacing: .1em;
+    }
+    .strip b { color: var(--red); font-weight: 400; }
+    .fortune { position: relative; overflow: hidden; padding: 95px 0; background: var(--deep); color: #fff7e9; }
+    .fortune:before {
+      content: "✿";
+      position: absolute;
+      right: -60px;
+      top: -130px;
+      color: #f7daa711;
+      font: 400 400px/1 serif;
+    }
+    .fortune-grid { position: relative; display: grid; grid-template-columns: 1fr .9fr; gap: 70px; align-items: center; }
+    .fortune .kicker { color: #e2bc7b; }
+    .fortune h2, .section-title {
+      margin: 19px 0 13px;
+      font: 500 clamp(34px, 4vw, 48px)/1.42 "Songti TC", "Noto Serif TC", serif;
+      letter-spacing: .05em;
+    }
+    .fortune h2 span { color: #efd39d; }
+    .fortune-copy { max-width: 360px; color: #fff6e3bf; font-size: 13px; line-height: 2; }
+    .fortune-card {
+      min-height: 365px;
+      position: relative;
+      padding: 43px 33px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: #49352a;
+      background: #fcf6e9;
+      border: 1px solid #d6ad6d;
+      outline: 1px solid #ecd3a888;
+      outline-offset: 7px;
+    }
+    .fortune-card:before { content: ""; position: absolute; inset: 12px; border: 1px solid #e7d5b3; }
+    .grade { color: #9f2731; font: 12px Georgia, serif; letter-spacing: .22em; }
+    .fortune-card h3 {
+      margin: 12px 0;
+      color: #9f2731;
+      font: 500 27px "Songti TC", "Noto Serif TC", serif;
+      letter-spacing: .13em;
+    }
+    .rule { width: 120px; color: #c39d61; margin: 0 auto 10px; }
+    .rule:before, .rule:after {
+      content: "";
+      display: inline-block;
+      width: 35px;
+      height: 1px;
+      vertical-align: middle;
+      margin: 0 8px;
+      background: #ddc9a4;
+    }
+    .verse { max-width: 330px; font: 17px/1.85 "Songti TC", "Noto Serif TC", serif; letter-spacing: .04em; }
+    .note { max-width: 310px; color: #887968; font-size: 12px; line-height: 1.8; }
+    .fortune-card .btn { position: relative; margin-top: 8px; }
+    .fortune-card.is-drawing { animation: fortune-shake .62s ease-in-out both; }
+    .fortune-card.is-drawing .fortune-sticks i { transform-origin: bottom center; animation: fortune-sticks .62s ease-in-out both; }
+    .fortune-card.is-drawing .fortune-sticks i:nth-child(2),
+    .fortune-card.is-drawing .fortune-sticks i:nth-child(4) { animation-delay: .04s; }
+    .fortune-card.is-drawing .fortune-sticks i:nth-child(3) { animation-delay: .08s; }
+    .fortune-card.is-revealed .fortune-sticks { display: none; }
+    .fortune-card.is-revealed { animation: fortune-reveal .58s cubic-bezier(.16, 1, .3, 1) both; }
+    .fortune-card.is-drawing.is-revealed { animation: fortune-shake .62s ease-in-out both; }
+    .fortune-card .btn:disabled { opacity: .75; cursor: wait; }
+    .fortune-sticks { display: flex; align-items: flex-end; gap: 5px; height: 72px; margin: -3px 0 7px; }
+    .fortune-sticks i {
+      display: block;
+      width: 12px;
+      height: 50px;
+      border: 1px solid #c5a66f;
+      border-radius: 50% 50% 2px 2px;
+      background: repeating-linear-gradient(to bottom, #f5ead2 0 9px, #d8c294 10px 11px, #f5ead2 12px 19px);
+    }
+    .fortune-sticks i:nth-child(2),
+    .fortune-sticks i:nth-child(4) { height: 62px; }
+    .fortune-sticks i:nth-child(3) {
+      height: 70px;
+      background: repeating-linear-gradient(to bottom, #b8232f 0 9px, #d7ab5f 10px 11px, #b8232f 12px 19px);
+    }
+    .section { padding: 90px 0; }
+    .section-head { text-align: center; }
+    .section-title { font-size: 34px; }
+    .section-desc { color: #887b6c; font-size: 13px; line-height: 1.8; }
+    .workshop {
+      max-width: 950px;
+      margin: 38px auto 0;
+      display: grid;
+      grid-template-columns: .93fr 1fr;
+      gap: 22px;
+      align-items: stretch;
+    }
+    .editor {
+      display: flex;
+      flex-direction: column;
+      padding: 24px;
+      border: 1px solid var(--line);
+      background: #fffdf8;
+      box-shadow: 0 12px 34px #6143260e;
+    }
+    .editor-head, .preview-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .editor-head label { font: 17px "Songti TC", serif; }
+    .count, .preview-head span:last-child { color: #aa9271; font-size: 10px; }
+    .title-label { margin: 0 0 7px; color: #8c7659; font-size: 11px; letter-spacing: .04em; }
+    .editor input {
+      width: 100%;
+      min-height: 42px;
+      margin: 0 0 12px;
+      padding: 9px 12px;
+      border: 1px solid #e6d9c7;
+      border-radius: 2px;
+      background: #fffdfa;
+      color: #49372d;
+      font: 14px/1.6 "PingFang TC", "Noto Sans TC", sans-serif;
+      outline: none;
+    }
+    .editor input:focus, .editor textarea:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px #bd96591f;
+    }
+    .editor textarea {
+      width: 100%;
+      min-height: 132px;
+      resize: vertical;
+      padding: 13px;
+      border: 1px solid #e6d9c7;
+      background: #fffdfa;
+      color: #49372d;
+      font: 14px/1.9 "PingFang TC", "Noto Sans TC", sans-serif;
+      outline: none;
+    }
+    .hint { margin: 8px 0; color: #9b8565; font-size: 10px; line-height: 1.6; }
+    .editor-actions { display: flex; flex-wrap: wrap; gap: 5px; margin: 7px 0; }
+    .download { width: 100%; margin-top: 10px; }
+    .privacy { margin: 10px 0 0; color: #a08e77; font-size: 10px; line-height: 1.7; }
+    .preview-head { padding: 0 3px 8px; margin: 0; color: #9d8058; font-size: 10px; }
+    .preview-stage {
+      min-height: 365px;
+      padding: 18px;
+      display: grid;
+      place-items: center;
+      background: #f1e7d8;
+      border: 1px solid var(--line);
+    }
+    .mini-card {
+      width: min(100%, 300px);
+      aspect-ratio: 4/5;
+      padding: 9px;
+      background: var(--deep);
+      box-shadow: 0 13px 30px #4b261c29;
+    }
+    .mini-paper {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      overflow: hidden;
+      padding: 14% 11%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #d5b474;
+      background: radial-gradient(ellipse at 90% 95%, #e2be7d35, transparent 35%), var(--paper);
+      text-align: center;
+    }
+    .mini-paper:before { content: ""; position: absolute; inset: 8px; border: 1px solid #e8d9ba; }
+    .mini-kicker { font: 8px Georgia, serif; color: #a28258; letter-spacing: .19em; }
+    .mini-seal {
+      width: 31px;
+      height: 31px;
+      display: grid;
+      place-items: center;
+      margin: 12px 0 8px;
+      border: 1px solid var(--gold);
+      border-radius: 50%;
+      color: var(--red);
+      font: 17px "Songti TC", serif;
+    }
+    .mini-paper h3 {
+      max-width: 90%;
+      margin: 0;
+      color: #9f2731;
+      font: 500 23px "Songti TC", serif;
+      letter-spacing: .15em;
+      overflow-wrap: anywhere;
+    }
+    .mini-rule { width: 76%; margin: 9px; color: var(--red); font-size: 10px; }
+    .mini-rule:before, .mini-rule:after {
+      content: "";
+      display: inline-block;
+      width: 36%;
+      height: 1px;
+      vertical-align: middle;
+      background: #d6bd91;
+    }
+    .mini-message {
+      z-index: 1;
+      width: 100%;
+      max-height: 43%;
+      overflow: auto;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+      margin: 0;
+      color: #49372d;
+      font: 13px/1.8 "Songti TC", "Noto Serif TC", serif;
+    }
+    .mini-footer { margin-top: 12px; color: #846a48; font: 9px "Songti TC", serif; letter-spacing: .1em; }
+    .other-card { padding: 70px 0; background: #f1e6d5; }
+    .other-grid { display: grid; grid-template-columns: .9fr 1fr; gap: 60px; align-items: center; }
+    .greet-card {
+      min-height: 270px;
+      position: relative;
+      perspective: 1400px;
+      transform-style: preserve-3d;
+      box-shadow: 0 19px 34px #4730201f;
+    }
+    .greet-front, .greet-inside {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      border: 1px solid #d7bc91;
+      box-shadow: 0 12px 28px #4730201f;
+    }
+    .greet-front {
+      z-index: 2;
+      padding: 36px;
+      background: radial-gradient(ellipse at 90% 90%, #f5c5782e, transparent 42%), #81222b;
+      color: #fff6e8;
+      transform-origin: left center;
+      backface-visibility: hidden;
+      transition: transform .9s cubic-bezier(.2, .7, .1, 1);
+    }
+    .greet-front:before {
+      content: "";
+      position: absolute;
+      inset: 10px;
+      border: 1px solid #eac68f95;
+      pointer-events: none;
+    }
+    .greet-front > .kicker { position: relative; z-index: 1; color: #f0d399; }
+    .greet-front h3 {
+      position: relative;
+      z-index: 1;
+      margin: 40px 0 8px;
+      font: 40px/1.4 "Songti TC", serif;
+      letter-spacing: .12em;
+    }
+    .greet-front h3 em { color: #f0d399; font-style: normal; }
+    .greet-front p { position: relative; z-index: 1; color: #f0d399; font-size: 12px; letter-spacing: .1em; }
+    .greet-inside {
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 34px;
+      text-align: center;
+      background: #fffaf0;
+      color: #38251f;
+    }
+    .greet-inside p {
+      max-width: 100%;
+      margin: 0 0 12px;
+      color: #38251f;
+      font: 500 24px/1.85 "Songti TC", "Noto Serif TC", serif;
+      letter-spacing: .045em;
+    }
+    .greet-inside small {
+      color: #75512f;
+      font: 15px/1.6 "Songti TC", "Noto Serif TC", serif;
+      letter-spacing: .08em;
+    }
+    .greet-card.open .greet-front { transform: rotateY(-158deg); }
+    .greet-card.open .greet-inside p { animation: message-enter .48s .28s both; }
+    .share { text-align: center; padding: 85px 0; }
+    .share p { max-width: 410px; margin: 0 auto; color: var(--muted); font-size: 13px; line-height: 2; }
+    .share-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+    .share-actions .btn { min-width: 220px; margin-top: 0; }
+    .share .btn-outline:hover { border-color: var(--red); background: #fbf5ec; }
+    .share-fallback-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: #1b1310a0;
+    }
+    .share-fallback {
+      width: min(100%, 420px);
+      position: relative;
+      padding: 30px 24px 24px;
+      border: 1px solid #d6c19c;
+      background: #fffaf0;
+      color: #38251f;
+      box-shadow: 0 22px 70px #140c0847;
+      text-align: left;
+    }
+    .share-fallback h2 { margin: 12px 0 8px; color: #8f202b; font: 500 25px "Songti TC", "Noto Serif TC", serif; }
+    .share-fallback p { margin: 0 0 13px; color: #725d48; font-size: 13px; line-height: 1.8; }
+    .share-fallback textarea {
+      display: block;
+      width: 100%;
+      min-height: 68px;
+      padding: 11px;
+      border: 1px solid #d9c9ae;
+      border-radius: 2px;
+      background: #fffdf8;
+      color: #38251f;
+      font: 13px/1.6 ui-monospace, monospace;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .share-fallback .btn-red { width: 100%; margin-top: 14px; }
+    .share-fallback-close {
+      position: absolute;
+      top: 9px;
+      right: 11px;
+      width: 36px;
+      height: 36px;
+      border: 0;
+      background: transparent;
+      color: #725d48;
+      font-size: 25px;
+    }
+    .footer {
+      padding: 22px 5vw;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #8c7963;
+      font-size: 11px;
+    }
+    .toast {
+      position: fixed;
+      z-index: 9;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 12px 18px;
+      background: #53312d;
+      color: #fff7e8;
+      font-size: 12px;
+      box-shadow: 0 10px 35px #341f1533;
+    }
+    .hide { display: none !important; }
 
+    /* 夜間模式 */
+    body.night-mode { background: #17171c; color: #eee7dc; }
+    body.night-mode .topbar, body.night-mode .footer { border-color: #3b3538; }
+    body.night-mode .brand { color: #efd9b2; }
+    body.night-mode .brand small, body.night-mode .footer { color: #bda987; }
+    body.night-mode .nav { color: #d3c6b2; }
+    body.night-mode .theme-toggle, body.night-mode .pill {
+      border-color: #665747;
+      background: #242329;
+      color: #f0dfc2;
+    }
+    body.night-mode .theme-toggle:hover, body.night-mode .pill:hover {
+      border-color: #d2ad72;
+      background: #302b2b;
+    }
+    body.night-mode .hero h1 { color: #f2eadf; }
+    body.night-mode .lead, body.night-mode .hero .btn-quiet { color: #c3b9ad; }
+    body.night-mode .new-year-countdown {
+      border-color: #484047;
+      background: rgba(36, 35, 41, .9);
+    }
+    body.night-mode .countdown-heading { color: #e4d1ae; }
+    body.night-mode .countdown-heading small,
+    body.night-mode .countdown-unit small,
+    body.night-mode .countdown-hint { color: #b7a78e; }
+    body.night-mode .countdown-unit {
+      border-right-color: #484047;
+      color: #f0c27d;
+    }
+    body.night-mode .countdown-finished { color: #f0c27d; }
+    body.night-mode .strip { border-color: #3b3532; background: #272529; color: #e4d1ae; }
+    body.night-mode .section:not(.fortune), body.night-mode .share { color: #eee7dc; }
+    body.night-mode .section:not(.fortune) .section-title { color: #f2eadf; }
+    body.night-mode .section-desc, body.night-mode .share p { color: #c3b9ad; }
+    body.night-mode .editor { border-color: #484047; background: #242329; }
+    body.night-mode .editor-head label { color: #f0e5d4; }
+    body.night-mode .title-label,
+    body.night-mode .hint,
+    body.night-mode .privacy,
+    body.night-mode .count,
+    body.night-mode .preview-head { color: #c4b49b; }
+    body.night-mode .editor input, body.night-mode .editor textarea {
+      border-color: #5b5146;
+      background: #19191f;
+      color: #f4eee5;
+    }
+    body.night-mode .editor input::placeholder,
+    body.night-mode .editor textarea::placeholder { color: #a99b89; }
+    body.night-mode .preview-stage { border-color: #484047; background: #29272c; }
+    body.night-mode .other-card { background: #282529; }
+    body.night-mode .other-card .section-title { color: #f2e8d8; }
+    body.night-mode .other-card .section-desc { color: #c8bcae; }
+    body.night-mode .share .section-title { color: #f2eadf; }
+    body.night-mode .greet-inside { color: #38251f; }
+    body.night-mode .greet-inside small { color: #75512f; }
 
+    @keyframes sway {
+      0%, 100% { rotate: 1deg; }
+      50% { rotate: -2deg; }
+    }
+    @keyframes fortune-shake {
+      0%, 100% { transform: translateX(0) rotate(0); }
+      18% { transform: translateX(-5px) rotate(-.8deg); }
+      36% { transform: translateX(5px) rotate(.8deg); }
+      54% { transform: translateX(-4px) rotate(-.5deg); }
+      72% { transform: translateX(3px) rotate(.4deg); }
+      88% { transform: translateX(-1px); }
+    }
+    @keyframes fortune-sticks {
+      0%, 100% { transform: rotate(0) translateY(0); }
+      25% { transform: rotate(-8deg) translateY(-3px); }
+      50% { transform: rotate(7deg) translateY(1px); }
+      75% { transform: rotate(-4deg) translateY(-2px); }
+    }
+    @keyframes fortune-reveal {
+      0% { opacity: .55; transform: translateY(12px) rotateY(-8deg) scale(.97); }
+      62% { opacity: 1; transform: translateY(-3px) rotateY(2deg) scale(1.01); }
+      100% { opacity: 1; transform: translateY(0) rotateY(0) scale(1); }
+    }
+    @keyframes message-enter {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+      }
+    }
+    @media (max-width: 760px) {
+      .theme-toggle { width: 34px; padding: 0; }
+      .theme-toggle .mode-label { display: none; }
+      .topbar { height: 66px; padding: 0 16px; }
+      .nav { gap: 13px; font-size: 10px; }
+      .nav a:nth-child(2) { display: none; }
+      .pill { padding: 9px; font-size: 10px; }
+      .hero { min-height: auto; grid-template-columns: 1fr; padding-top: 34px; padding-bottom: 28px; gap: 0; }
+      .hero h1 { font-size: clamp(39px, 10vw, 52px); }
+      .lead { font-size: 12px; }
+      .new-year-countdown { max-width: 350px; margin-top: 15px; padding: 11px 13px 8px; }
+      .countdown-unit strong { font-size: 20px; }
+      .hero-art { height: 310px; width: min(100%, 380px); margin: auto; }
+      .halo { width: 280px; }
+      .lantern.one { width: 112px; height: 194px; right: 28%; top: 11%; }
+      .lantern.two { width: 70px; height: 125px; left: 15%; top: 31%; }
+      .branch { width: 185px; right: 0; top: 3%; }
+      .branch.low { width: 155px; bottom: 0; }
+      .art-tag { right: 4%; bottom: 10%; }
+      .strip { justify-content: flex-start; padding-left: 16px; font-size: 11px; }
+      .fortune { padding: 68px 0; }
+      .fortune-grid, .other-grid { grid-template-columns: 1fr; gap: 30px; }
+      .fortune-card { min-height: 350px; }
+      .section { padding: 70px 0; }
+      .section-title { font-size: 26px; }
+      .section-desc { max-width: 320px; margin: auto; font-size: 11px; }
+      .workshop { grid-template-columns: 1fr; max-width: 440px; margin-top: 26px; gap: 18px; }
+      .editor { padding: 19px 16px; }
+      .editor textarea { min-height: 120px; font-size: 13px; }
+      .preview-stage { min-height: 0; padding: 16px; }
+      .mini-card { width: min(100%, 290px); }
+      .other-card { padding: 60px 0; }
+      .greet-card { min-height: 260px; }
+      .greet-front { padding: 28px; }
+      .greet-front h3 { margin-top: 36px; font-size: 34px; }
+      .greet-inside { padding: 24px; }
+      .greet-inside p { font-size: 21px; line-height: 1.75; }
+      .greet-inside small { font-size: 13px; }
+      .share { padding: 70px 0; }
+      .share-actions { flex-direction: column; align-items: center; gap: 10px; }
+      .share-actions .btn { width: min(100%, 290px); }
+      .share-fallback { padding: 28px 20px 20px; }
+      .footer { padding: 18px 16px; }
+      .footer > span:nth-child(2) { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#top"><span class="seal">春</span><span>新年好<small>SHIN NEN HAO</small></span></a>
+    <nav class="nav" aria-label="主要導覽">
+      <a href="#fortune">新年抽籤</a>
+      <a href="#greetings">祝福小卡</a>
+      <a href="#share-section">分享喜氣</a>
+    </nav>
+    <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false" aria-label="切換夜間模式">
+      <span aria-hidden="true" id="theme-icon">☾</span>
+      <span class="mode-label" id="theme-label">夜間</span>
+    </button>
+    <a class="pill" href="#fortune">去抽一支籤 →</a>
+  </header>
 
+  <main id="top">
+    <section class="hero wrap">
+      <div>
+        <span class="kicker">✳ 新春已至・好事正來</span>
+        <h1>把新年的<br><em>好意頭</em>，送到<br>每個人身邊。</h1>
+        <p class="lead">一張線上的新春祝福箋。抽支好籤、寫下自己的祝福，把平安喜樂送給每一位想念的人。</p>
+        <div class="actions">
+          <a class="btn btn-red" href="#fortune">抽一支新年籤 ✧</a>
+          <a class="btn btn-quiet" href="#greetings">製作祝福小卡 ↓</a>
+        </div>
+        <div class="new-year-countdown" aria-label="距離 2027 年農曆新年倒數">
+          <div class="countdown-heading">
+            <span id="countdown-title">距離農曆新年</span>
+            <small>2027.02.06</small>
+          </div>
+          <div class="countdown-units" id="countdown-units">
+            <span class="countdown-unit"><strong id="countdown-days">00</strong><small>日</small></span>
+            <span class="countdown-unit"><strong id="countdown-hours">00</strong><small>時</small></span>
+            <span class="countdown-unit"><strong id="countdown-minutes">00</strong><small>分</small></span>
+            <span class="countdown-unit"><strong id="countdown-seconds">00</strong><small>秒</small></span>
+          </div>
+          <p class="countdown-finished hide" id="countdown-finished">願新歲平安喜樂，日日有好事。</p>
+          <span class="countdown-hint">依此裝置本地時間更新</span>
+        </div>
+      </div>
 
+      <div class="hero-art" role="img" aria-label="新春燈籠與梅花插畫">
+        <div class="halo"></div>
+        <div class="sun"></div>
+        <svg class="lantern one" viewBox="0 0 116 190" fill="none" aria-hidden="true">
+          <path d="M58 0v22" stroke="#BD8A3D" stroke-width="2"/>
+          <path d="M43 22h30l-4 12H47l-4-12Z" fill="#D9AA57"/>
+          <path d="M35 38c0-8 10-14 23-14s23 6 23 14v8c11 13 17 31 17 50 0 34-18 57-40 57S18 130 18 96c0-19 6-37 17-50v-8Z" fill="#B8232F" stroke="#D6A858" stroke-width="2"/>
+          <path d="M35 47c-8 15-11 30-11 49 0 27 13 46 34 46s34-19 34-46c0-19-3-34-11-49M45 38c-8 17-11 37-11 58 0 27 8 46 24 46s24-19 24-46c0-21-3-41-11-58" stroke="#E8BD6D" stroke-width="2"/>
+          <path d="M18 75h80M19 117h78" stroke="#E8BD6D"/>
+          <path d="M51 153h14v10H51zM58 163v20m0-8-7 8m7-8 7 8" stroke="#C28A35" stroke-width="2"/>
+        </svg>
+        <svg class="lantern two" viewBox="0 0 116 190" fill="none" aria-hidden="true">
+          <path d="M58 0v22" stroke="#BD8A3D" stroke-width="2"/>
+          <path d="M43 22h30l-4 12H47l-4-12Z" fill="#D9AA57"/>
+          <path d="M35 38c0-8 10-14 23-14s23 6 23 14v8c11 13 17 31 17 50 0 34-18 57-40 57S18 130 18 96c0-19 6-37 17-50v-8Z" fill="#AD2731" stroke="#D6A858" stroke-width="2"/>
+          <path d="M35 47c-8 15-11 30-11 49 0 27 13 46 34 46s34-19 34-46c0-19-3-34-11-49M45 38c-8 17-11 37-11 58 0 27 8 46 24 46s24-19 24-46c0-21-3-41-11-58" stroke="#E8BD6D" stroke-width="2"/>
+          <path d="M51 153h14v10H51zM58 163v20" stroke="#C28A35" stroke-width="2"/>
+        </svg>
+        <svg class="branch" viewBox="0 0 250 190" fill="none" aria-hidden="true">
+          <path d="M7 174C74 142 108 111 149 69 174 43 203 23 243 10M93 128c-3-31-15-46-35-57m77 17c24 1 42-8 58-27m-90 61c-26-2-45 8-58 28m94-62c-1-20 5-36 20-49" stroke="#6C4330" stroke-width="5" stroke-linecap="round"/>
+          <g fill="#C84745" stroke="#F3D59D" stroke-width="2">
+            <circle cx="58" cy="48" r="10"/>
+            <circle cx="78" cy="80" r="10"/>
+            <circle cx="33" cy="144" r="10"/>
+            <circle cx="53" cy="171" r="10"/>
+            <circle cx="187" cy="23" r="10"/>
+            <circle cx="203" cy="53" r="10"/>
+            <circle cx="166" cy="65" r="10"/>
+            <circle cx="185" cy="95" r="10"/>
+          </g>
+        </svg>
+        <svg class="branch low" viewBox="0 0 250 190" fill="none" aria-hidden="true">
+          <path d="M7 174C74 142 108 111 149 69 174 43 203 23 243 10M93 128c-3-31-15-46-35-57m77 17c24 1 42-8 58-27m-90 61c-26-2-45 8-58 28" stroke="#6C4330" stroke-width="5" stroke-linecap="round"/>
+          <g fill="#C84745" stroke="#F3D59D" stroke-width="2">
+            <circle cx="58" cy="48" r="10"/>
+            <circle cx="78" cy="80" r="10"/>
+            <circle cx="33" cy="144" r="10"/>
+            <circle cx="53" cy="171" r="10"/>
+          </g>
+        </svg>
+        <span class="art-tag">春<br>安</span>
+        <span class="art-cap">HAPPY LUNAR NEW YEAR</span>
+      </div>
+    </section>
 
+    <div class="strip">
+      <span>春風入喜</span><b>✿</b><span>平安如意</span><b>✿</b><span>日日有好事</span><b>✿</b><span>歲歲常歡愉</span>
+    </div>
 
-春
-安
-HAPPY LUNAR NEW YEAR
-春風入喜
-✿
-平安如意
-✿
-日日有好事
-✿
-歲歲常歡愉
-NEW YEAR FORTUNE · 新歲籤語
-抽一支好籤， 討個好彩頭。
-不問遠近，只送祝福。願每一支籤，都為新的一年添一點勇氣與歡喜。
-新春好運籤
-好運正在路上
-✿
+    <section class="fortune" id="fortune">
+      <div class="wrap fortune-grid">
+        <div>
+          <span class="kicker">NEW YEAR FORTUNE · 新歲籤語</span>
+          <h2>抽一支好籤，<br><span>討個好彩頭。</span></h2>
+          <p class="fortune-copy">不問遠近，只送祝福。願每一支籤，都為新的一年添一點勇氣與歡喜。</p>
+        </div>
+        <article class="fortune-card" id="fortune-card" aria-live="polite" aria-busy="false">
+          <span class="grade" id="grade">新春好運籤</span>
+          <h3 id="fortune-title">好運正在路上</h3>
+          <div class="rule">✿</div>
+          <div class="fortune-sticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+          <p class="verse" id="verse">深呼吸，帶著一個好心情<br>抽一支屬於你的新年祝福</p>
+          <p class="note" id="note"></p>
+          <button class="btn btn-red" id="draw">搖一搖・抽新籤 ✧</button>
+        </article>
+      </div>
+    </section>
 
+    <section class="section wrap" id="greetings">
+      <div class="section-head">
+        <span class="kicker">A LITTLE WISH FOR YOU</span>
+        <h2 class="section-title">把心意，寫成一句祝福。</h2>
+        <p class="section-desc">寫下自己的祝福，即時預覽成賀年小卡，再下載 PNG 保存或分享。</p>
+      </div>
+      <div class="workshop">
+        <div class="editor">
+          <div class="editor-head">
+            <label for="wish">寫下想送出的祝福</label>
+            <span class="count" id="count">0/100</span>
+          </div>
+          <label class="title-label" for="card-title">小卡標題</label>
+          <input id="card-title" type="text" maxlength="16" value="新年好" autocomplete="off">
+          <textarea id="wish" maxlength="100" rows="5" placeholder="例如：新的一年，願你每天都有好心情，所盼皆有回響。"></textarea>
+          <p class="hint">✧ 也可以先抽一句靈感，再改成自己的話。</p>
+          <div class="editor-actions">
+            <button class="btn btn-outline" id="inspire">✧ 給我一句靈感</button>
+            <button class="btn btn-quiet" id="copy">複製文字</button>
+          </div>
+          <button class="btn btn-red download" id="download">↓ 下載祝福卡 PNG</button>
+          <p class="privacy">文字只在這個頁面處理，不會上傳；PNG 會直接下載到你的裝置。</p>
+        </div>
+        <div>
+          <div class="preview-head">
+            <span>小卡即時預覽</span>
+            <span>4:5 直式</span>
+          </div>
+          <div class="preview-stage">
+            <div class="mini-card" role="img" aria-label="新年祝福卡預覽">
+              <div class="mini-paper">
+                <span class="mini-kicker">A NEW YEAR WISH</span>
+                <span class="mini-seal">春</span>
+                <h3 id="title-preview">新年好</h3>
+                <span class="mini-rule">✿</span>
+                <p class="mini-message" id="preview">你的祝福會出現在這裡</p>
+                <span class="mini-footer">平安喜樂・萬事順心</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
 
+    <section class="other-card">
+      <div class="wrap other-grid">
+        <div>
+          <span class="kicker">A CARD FULL OF WARMTH</span>
+          <h2 class="section-title">把祝福卡打開，<br>收下一句好話。</h2>
+          <p class="section-desc">每次關閉後重新打開，都會收到一句不同的新春祝福；100 句好話輪番陪你。</p>
+          <button class="btn btn-red" id="open-card" aria-expanded="false" aria-controls="greet-card">打開祝福卡 →</button>
+        </div>
+        <div class="greet-card" id="greet-card">
+          <div class="greet-front">
+            <span class="kicker">✳ 一紙祝福・一歲安康</span>
+            <h3>春來<br><em>福自來</em></h3>
+            <p>新的一年，願每個平凡的日子都有歡喜。</p>
+          </div>
+          <div class="greet-inside">
+            <p id="flip-message">打開祝福卡，收下一句新春好話。</p>
+            <small>祝新年快樂・平安喜樂</small>
+          </div>
+        </div>
+      </div>
+    </section>
 
+    <section class="share wrap" id="share-section">
+      <span class="kicker">PASS THE GOOD WISH ON</span>
+      <h2 class="section-title">好意頭，值得分享。</h2>
+      <p>把這張新春祝福箋，傳給同學、家人和朋友。讓新年的好消息，多一個人收到。</p>
+      <div class="share-actions">
+        <a class="btn btn-outline" href="https://51j556-del.github.io/my.html" target="_blank" rel="noopener noreferrer">前往我的網站 →</a>
+        <button class="btn btn-red" id="share-button" type="button">分享自己的網站 ↗</button>
+      </div>
+    </section>
+  </main>
 
+  <footer class="footer">
+    <a class="brand" href="#top"><span class="seal">春</span><span>新年好<small>SHIN NEN HAO</small></span></a>
+    <span>願你新歲安好，喜樂常在。</span>
+    <a href="#top">回到最上方 ↑</a>
+  </footer>
 
-深呼吸，帶著一個好心情 抽一支屬於你的新年祝福
+  <div class="toast hide" id="toast" role="status" aria-live="polite"></div>
+  <div class="share-fallback-backdrop hide" id="share-fallback" role="dialog" aria-modal="true" aria-labelledby="share-fallback-title">
+    <div class="share-fallback">
+      <button class="share-fallback-close" id="share-fallback-close" type="button" aria-label="關閉分享提示">×</button>
+      <span class="kicker">SHARE THE NEW YEAR WISH</span>
+      <h2 id="share-fallback-title">分享自己的網站</h2>
+      <p>分享面板沒有開啟。請複製下方網址，貼到訊息或社群分享。</p>
+      <textarea id="share-fallback-url" aria-label="要分享的網站網址" readonly>https://51j556-del.github.io/NewYear.html</textarea>
+      <button class="btn btn-red" id="share-fallback-copy" type="button">複製網站連結</button>
+    </div>
+  </div>
 
-搖一搖・抽新籤 ✧
-A LITTLE WISH FOR YOU
-把心意，寫成一句祝福。
-寫下自己的祝福，即時預覽成賀年小卡，再下載 PNG 保存或分享。
-寫下想送出的祝福
-0/100
-小卡標題
-新年好
-✧ 也可以先抽一句靈感，再改成自己的話。
-✧ 給我一句靈感複製文字↓ 下載祝福卡 PNG
-文字只在這個頁面處理，不會上傳；PNG 會直接下載到你的裝置。
-小卡即時預覽
-4:5 直式
-A NEW YEAR WISH
-春
-新年好
-✿
-你的祝福會出現在這裡
-平安喜樂・萬事順心
-A CARD FULL OF WARMTH
-把祝福卡打開， 收下一句好話。
-每次關閉後重新打開，都會收到一句不同的新春祝福；100 句好話輪番陪你。
-打開祝福卡 →
-✳ 一紙祝福・一歲安康
-春來 福自來
-新的一年，願每個平凡的日子都有歡喜。
-打開祝福卡，收下一句新春好話。
-祝新年快樂・平安喜樂
-PASS THE GOOD WISH ON
-好意頭，值得分享。
-把這張新春祝福箋，傳給同學、家人和朋友。讓新年的好消息，多一個人收到。
-前往我的網站 →分享自己的網站 ↗
-春
-新年好
-SHIN NEN HAO
-願你新歲安好，喜樂常在。
-回到最上方 ↑
+  <script>
+    const fortunes = [
+      ["大吉", "春風得意", "春風送暖花自開，心有所盼皆可期。", "新的一年，步履從容，喜悅與好消息都在路上。"],
+      ["大吉", "福星高照", "一盞明燈照前路，萬般美好入新年。", "心中有光，所走的每一步，都會遇見新的風景。"],
+      ["上吉", "花開有時", "好事如花慢慢開，平安喜樂常相伴。", "把日子過得踏實而溫柔，喜歡的一切自會到來。"],
+      ["上吉", "喜樂常在", "一歲一禮，一寸歡喜，所遇皆是好光景。", "記得為日常的小小收穫喝采，幸福就在尋常之中。"],
+      ["中吉", "心願漸成", "春山可望，前路可期，心願正有回音。", "慢慢來也很好；每一份用心，都在悄悄累積。"],
+      ["中吉", "順心如意", "晴窗映春色，清風伴好運。", "願忙碌有所得，休息有安心，生活剛剛好。"],
+      ["吉", "日日是好日", "晨有暖陽，晚有清風，平凡也有小歡喜。", "不必趕路，好好享受正在發生的美好。"],
+      ["吉", "平安喜樂", "歲歲常歡愉，年年皆勝意。", "把平安收進日常，把喜歡留給每一個明天。"],
+      ["大吉", "家和歲安", "燈火團圓情意暖，歲歲相依共平安。", "願家人常有相聚的時光，也常有互相惦記的溫柔。"],
+      ["上吉", "學有所成", "書頁翻開新氣象，求知路上有回響。", "願每份專注都化作收穫，在喜歡的方向穩穩前行。"],
+      ["大吉", "新程啟航", "乘風揚帆春水闊，心中有光路自寬。", "新的計畫正適合開始，帶著信心走出第一步。"],
+      ["中吉", "好友相伴", "清茶一盞話家常，知己相逢便是春。", "願友情常在身邊，忙裡也有互道近況的閒暇。"],
+      ["上吉", "佳音可期", "春信悄然枝上到，好消息在不遠處。", "把期待放在心上，留一點空間迎接新的驚喜。"],
+      ["吉", "三餐有味", "尋常日子有滋味，清歡相伴又一年。", "願每一餐都吃得安心，每個回家時刻都覺得溫暖。"],
+      ["大吉", "靈感常來", "一念生花千般巧，所思落筆皆成章。", "願好奇心常常發亮，喜歡的事越做越有趣。"],
+      ["中吉", "穩步向前", "不慌不忙循春序，點滴努力也成光。", "照自己的步調好好累積，走過的路都算數。"],
+      ["上吉", "旅途順風", "一路晴光隨腳步，所到之處皆有春。", "願出行平安、沿途舒心，也滿載新的故事歸來。"],
+      ["吉", "良緣相逢", "相知相惜春意長，真誠相待歲月香。", "願每段關係都自在真誠，彼此陪伴、互相珍惜。"],
+      ["大吉", "所願漸圓", "心有繁花終會開，耐心等候好時節。", "願掛念的心願一步步靠近，過程也有值得珍藏的風景。"],
+      ["中吉", "身心舒暢", "晨起迎風舒展意，閒時聽雨養清歡。", "願日常有充足休息，也有照顧自己的從容空間。"],
+      ["上吉", "家書有暖", "一句問候千里近，片片牽掛總成春。", "願想念都能傳達，遠方的心意也有回音。"],
+      ["吉", "笑口常開", "小事亦能添喜色，歡聲笑語伴春來。", "願每天都有幾件好笑的小事，讓心情輕快一些。"],
+      ["大吉", "百事和順", "清風入戶添新意，萬事從容得順心。", "願手邊的事各有好安排，想做的事都能慢慢完成。"],
+      ["中吉", "得遇良師", "一路有人同指引，所學所悟皆成長。", "願遇見真誠的分享與善意提醒，讓每段路都有啟發。"],
+      ["上吉", "花好月圓", "花前月下皆好景，珍重眼前團聚時。", "願重要的人常在身邊，平常相伴也成美好回憶。"],
+      ["吉", "日日新鮮", "窗前新綠添顏色，尋常今日有新意。", "願生活保有一點好奇，每天都找到新的小樂趣。"],
+      ["中吉", "心安即福", "心寬自有晴空闊，安然便是好年光。", "願忙碌時有方向，休息時也能安心享受當下。"],
+      ["上吉", "攜手同行", "同心共走春光裡，互相照亮好風景。", "願身邊總有人可以分享喜悅，也一起迎接新開始。"],
+      ["大吉", "晨光入室", "窗前一縷晨光至，心上新芽自在生；把握當下尋好景，所行之處有回聲。", "整理窗邊或桌面，讓晨光照進來；先完成一件小事，今日的步調便容易安定。"],
+      ["上吉", "親情有約", "一席家常添暖意，幾聲問候抵千金；相看笑語都珍重，團圓滋味在於心。", "找一位親友聊聊近況，聽聽對方最近在意的事；專心相伴，就是很好的關心。"],
+      ["中吉", "書卷生香", "案頭字句映清光，勤讀深思日漸長；疑處記來勤求問，新知自會入行囊。", "讀書時把不懂的地方記下來，找老師或同學討論；一次釐清一個觀念，累積便看得見。"],
+      ["吉", "專注有成", "一念凝神萬事清，分明先後步從容；今日耕耘今日記，回頭已見路千重。", "挑一項最重要的工作，留一段不受打擾的時間專心處理；完成後記下進度，方便明日接續。"],
+      ["大吉", "妙筆生花", "新意如泉到筆端，千般景色任君看；落成一字添一色，作品漸成自有歡。", "把腦中的點子先寫成簡短草稿，再挑最有趣的一個延伸；不必一開始就追求完美。"],
+      ["上吉", "步履輕盈", "晨起舒身氣自和，緩行幾里意如何；持之以久添精神，日常清朗笑聲多。", "選擇適合自己的散步或伸展方式，從短時間開始；持續而舒服的活動，比勉強求快更長久。"],
+      ["中吉", "沿途有景", "遠路徐行見翠微，山川湖海各芳菲；行程留白多從容，歸來滿載好風暉。", "出發前確認交通與住宿資訊，也替行程留一點彈性；慢下來看看沿途風景，旅程更自在。"],
+      ["吉", "一盞清茶", "茶煙裊裊小窗明，片刻閒心萬緒平；尋常滋味細細品，平凡日子也含情。", "泡一杯喜歡的飲品，放下手邊事情幾分鐘；留意香氣與溫度，讓心思回到此刻。"],
+      ["大吉", "同心共進", "各展所長並肩行，一事相商百事明；分工清楚常相助，攜來成果共歡迎。", "合作開始前先確認目標、分工和時間點；中途適時互通進度，彼此的好意更容易化成成果。"],
+      ["上吉", "心願有期", "心中所盼細耕耘，日日添些好光陰；不辭小步朝前走，回望春來已近門。", "把心願拆成一個本週能完成的小步驟，安排明確時間去做；穩穩累積，讓期待落在生活裡。"],
+      ["中吉", "知音相惜", "清談相對意相投，真摯言語不須修；各將心事輕輕說，友情長存歲月柔。", "向信任的朋友分享一件最近讓你開心的事，也問問對方的近況；真誠交流能讓關係更親近。"],
+      ["吉", "筆記成章", "點滴新知收紙上，回看脈絡自分明；勤於整理常溫習，所學漸能化作行。", "把今天學到的內容用自己的話整理成幾行筆記；簡潔回顧有助於日後理解與運用。"],
+      ["大吉", "職路開闊", "胸有清圖事可為，踏實應對見光輝；新機來自平常備，從容一展好才思。", "更新一項能代表你能力的工作成果，並想清楚它解決了什麼問題；適時分享，讓合適的人看見。"],
+      ["上吉", "巧思成形", "靈台一點化新章，試作推敲漸有方；不拘舊格尋新解，清奇妙處自然彰。", "面對創作難題時，試著列出三種不同做法；先做小樣或草圖，再根據實際效果選擇方向。"],
+      ["中吉", "好眠安然", "夜深燈暖息聲柔，安放心神夢自悠；作息有常身得養，清晨醒來精神稠。", "睡前把手機放遠一些，替自己安排固定的放鬆儀式；安穩的作息能支持白日的精神。"],
+      ["吉", "餐桌有歡", "時蔬清脆米飯香，家人閒話繞身旁；一餐用心添滋味，尋常相聚也難忘。", "為今天的一餐添上一種蔬菜或一道喜歡的小菜，與身邊的人好好坐下來享用。"],
+      ["大吉", "晴窗理事", "窗明几淨見新天，手上安排次第全；理好一樁添一喜，從容迎取好機緣。", "花十分鐘整理待辦事項，標出優先順序與下一步；清楚知道先做什麼，心裡就多一分餘裕。"],
+      ["上吉", "遠客來書", "一紙家音越水涯，字間問候暖如霞；相隔千程情不遠，惦念常在好年華。", "寫一段簡短訊息給久未聯絡的親友，分享一件日常小事；輕輕的問候也能傳達惦念。"],
+      ["中吉", "晨跑有勁", "朝霞初染柳梢頭，舒展筋骨步悠悠；循序添程添活力，身心相伴向前遊。", "若想建立運動習慣，先設定容易達成的頻率與時間；記下每次活動，欣賞自己的持續投入。"],
+      ["吉", "桌前有序", "案上清明思路開，文書收納次第排；一方整潔安心處，做事從容步步來。", "為常用物品安排固定位置，今天只整理一個抽屜或檔案夾；小小秩序能節省往後尋找的時間。"],
+      ["大吉", "良策初成", "細察情形定所需，集思廣益見新猷；先將方案試一步，成效漸明信可求。", "把正在考慮的方案寫出目的、資源和可驗證的結果；先做小規模嘗試，再依回饋調整。"],
+      ["上吉", "新友相識", "一言一笑結新緣，坦率相交意自牽；同看尋常風景好，從今多一暖心篇。", "參加一場感興趣的活動時，主動向身旁的人打聲招呼；從共同話題開始，讓交往自然發展。"],
+      ["中吉", "手藝漸精", "指間功夫日日磨，細心練習樂如何；不求一刻成名手，長年自有好成果。", "挑一項想精進的技能，安排短而固定的練習時段；保存作品或紀錄，定期比較自己的進步。"],
+      ["吉", "好事分享", "心有歡欣莫獨藏，說來笑語滿庭芳；分享喜訊添情誼，彼此相扶歲月長。", "把最近一件值得開心的小事告訴重要的人，也向對方表達感謝；喜悅在分享中更有溫度。"],
+      ["大吉", "四時安康", "春來舒展夏清涼，秋日添衣冬日藏；照料身心循節序，平常自有好時光。", "留心季節變化，依天氣調整衣著、飲水與活動安排；若有持續不適，及早諮詢合格醫療專業人員。"],
+      ["上吉", "路線明朗", "地圖展處方向清，緩急安排自有程；沿途停看皆成趣，一路從容到所經。", "出遊前查好主要路線、備用交通方式與集合地點；把重要資訊存入手機，也留一份離線備忘。"],
+      ["中吉", "家常新味", "尋常食材巧安排，鍋中香氣伴窗開；試添一味成新趣，餐餐都有好期待。", "用手邊熟悉的食材嘗試一種新搭配，記下家人喜歡的比例；烹調過程也能成為愉快的練習。"],
+      ["吉", "共學相長", "同桌論學各言長，彼此提攜思路廣；聽得一分添一分，同行更覺路途香。", "找同學或同事互相講解一個主題，各自準備一個問題；說明與聆聽都能讓理解更加完整。"],
+      ["大吉", "佳作問世", "構思落筆幾番新，雕琢成篇意趣真；呈上所成心自定，讀者欣然見用心。", "完成作品後找一位可信任的人試讀或試用，請對方指出最清楚與最想深入之處，再作最後修整。"],
+      ["上吉", "耐心有度", "細水長流不計遲，心平手穩見真知；待人待事存寬厚，回甘自有好時期。", "遇到需要等待的事情時，先確認下一個可行動的時間，再把注意力放回當下能完成的部分。"],
+      ["中吉", "小憩添神", "窗邊微坐片時閒，肩背舒伸氣息寬；短暫歇來重整步，回身依舊有精神。", "工作或讀書一段時間後，起身活動肩頸、看看遠處並喝些水；短暫休息能幫助重新集中。"],
+      ["吉", "晴日出門", "晴光照路景常新，巷陌花香迎客人；步過街坊添見聞，日常也有好心情。", "選一條平常少走的安全路線散步，留意街角的店、樹木或建築；熟悉的地方也會有新發現。"],
+      ["大吉", "共議有方", "各抒所見理還清，尊重相聽意自明；定下共識分頭做，攜手收成眾所欣。", "開會時先讓每位參與者說明觀點，再整理共同目標與待決事項；會後記錄負責人和期限。"],
+      ["上吉", "初心不忘", "當初所念記心田，時有回看志更堅；前路縱長分段走，步步皆能近如前。", "回想最初設定目標的原因，寫下一句提醒自己的話；遇到忙碌時，用它重新確認優先次序。"],
+      ["中吉", "才情得展", "所長施展有其時，細作精修眾可知；不急聲名先盡力，真才自會遇相知。", "選擇一件能運用長處的任務，主動提出具體做法；完成後整理成果，方便自己與團隊回顧。"],
+      ["吉", "問候如春", "輕聲問候暖心房，真意不須多語長；一句關懷添笑意，相逢處處有芬芳。", "今天向一位長輩、鄰居或同事問候近況，給對方時間回答；細心聆聽就是溫柔的陪伴。"],
+      ["大吉", "行囊妥帖", "衣物證件逐項看，水具藥囊各備全；準備周詳心自在，遠行一路盡開顏。", "出門前依目的地天候與行程檢查證件、藥品、充電用品及聯絡資訊；列清單能讓準備更安心。"],
+      ["上吉", "清單漸短", "手邊諸事逐條明，先辦要端後細行；完成一項添一力，從容收束見安寧。", "把零散的待辦寫成清單，挑兩件最重要且可完成的先處理；完成後勾選，讓進度具體可見。"],
+      ["中吉", "花圃新綠", "一盆新土一枝芽，勤看晴陰細護它；日日添些清水意，窗前翠色伴年華。", "照顧一盆容易維護的植物，先了解它需要的光線與澆水頻率；觀察新葉，享受慢慢生長的過程。"],
+      ["吉", "善意回響", "舉手之勞不計名，溫言一句也含情；善意往來如春水，流到人間處處清。", "在日常中做一件不費力的善意小事，例如替人扶門或真誠道謝；留意彼此的方便與界線。"],
+      ["大吉", "思路清泉", "靜坐片時萬象開，紛繁線索次第排；尋得關鍵從容解，清泉流處好文來。", "卡在問題上時，先用幾分鐘列出已知條件、未知之處與想達成的結果；清楚界定問題再找方法。"],
+      ["上吉", "學海有伴", "同窗共讀燈前坐，疑義相詢所得多；勉勵聲中添勇氣，求知路上樂相和。", "邀一位同學安排一次短時間的共同複習，各自準備一個重點並互相提問；把時間用在真正需要的內容。"],
+      ["中吉", "職能添翼", "常將本領細研磨，新法新知漸入窩；學以致用心更定，手中所做自成歌。", "挑一項與工作相關的小技能，找可信的教材或課程學習，並在一週內找機會實際應用。"],
+      ["吉", "日記留光", "晨昏幾筆記尋常，所見所思各有香；回翻字裡微光在，平淡年華也收藏。", "睡前記下今天一件做得不錯的事和一個想記住的片刻；不必寫長，真實即可。"],
+      ["大吉", "相逢有禮", "初見從容一笑迎，言談有度意真誠；彼此尊重留餘地，新交漸熟結好情。", "與新夥伴初次合作時，清楚介紹自己並詢問對方偏好的溝通方式；友善而尊重的開始有助共事。"],
+      ["上吉", "心手相應", "所想所行漸相合，安排妥當不蹉跎；守時守信常相助，點滴積成好結果。", "為一項重要計畫安排可行的時間表，檢視每一步是否符合自身精力與資源；需要時及早調整。"],
+      ["中吉", "輕裝出發", "行李減些心更寬，所需分明不雜攢；帶著好奇看天地，沿途新事入眸間。", "短途出行只帶確實會用到的物品，出門前再次查看天氣與行程；輕便準備讓移動更舒適。"],
+      ["吉", "廚房生趣", "切洗烹調有節拍，蔥薑香氣滿庭來；親手一餐添滋味，家人共坐笑顏開。", "挑一道步驟簡單的料理，邀家人或朋友一起備料；分工完成後共享成果，讓做飯成為相聚時光。"],
+      ["大吉", "所學能用", "書中道理入實行，試過方知脈絡明；融會貫通成己用，前行處處有新晴。", "把最近學到的一個概念用在真實作業或生活情境中，寫下結果與心得；實踐能讓知識更牢固。"],
+      ["上吉", "互信漸深", "坦白商量意不猜，說明所需各安排；約定之事勤回覆，信任由來細處栽。", "與合作對象確認彼此的期待與可投入時間；若進度有變，盡早告知並一起商量替代方案。"],
+      ["中吉", "小願成真", "心願不妨寫一行，尋常日子作橋梁；今日先行微小步，明朝回看路悠長。", "挑一個珍惜已久的小願望，找出今天能開始的第一步；把它放進行事安排，給心願一個位置。"],
+      ["吉", "街角花香", "轉過街角有清芬，草木含光迎早雲；慢看身邊尋常景，微風也送好心神。", "留意居住或上學、上班路上的一處綠意，停下來觀察片刻；小小的自然景致也能帶來愉悅。"],
+      ["大吉", "穩健開展", "計畫分明步有基，循序實作不求奇；每逢檢視添新見，長程終見好風儀。", "開始新任務時先定義完成標準，再拆成幾個可檢查的階段；每完成一段就回顧並更新安排。"],
+      ["上吉", "巧手成禮", "一針一線寄心聲，一畫一裁皆有情；親手所成雖簡素，收到之人笑意盈。", "為在意的人做一張卡片、一道點心或一份小手作，附上一句具體的祝福；用心比昂貴更可貴。"],
+      ["中吉", "新知入門", "初翻一頁見新知，循著好奇探所思；不懂之處勤記取，漸將陌路化通衢。", "挑一個一直好奇的主題，從入門資料開始了解；每次記下一個問題，逐步建立自己的理解。"],
+      ["吉", "時間有餘", "早作安排不匆忙，留些空檔納清涼；急緩之間皆有序，從容亦是好文章。", "為今天的行程預留轉換與休息時間，避免把每個空檔排滿；適度留白讓臨時安排更好處理。"],
+      ["大吉", "合意良伴", "情意相知重坦然，彼此欣賞各向前；凡事商量存體諒，並肩歲月暖如綿。", "珍惜親密關係中的坦誠與尊重，找個輕鬆時刻分享彼此近期的期待；一起商量比猜測更貼心。"],
+      ["上吉", "會議有成", "事前備要不遺珠，討論循綱見路途；各得其言成共識，散會分工好起步。", "會議前整理三個重點與希望取得的決定，會中記錄結論和後續負責事項；清楚收尾能提升合作效率。"],
+      ["中吉", "閒情入畫", "一窗一景皆文章，隨手描來意趣長；不問工拙先落筆，閒情自會化成章。", "用手機拍攝、速寫或寫幾句話記錄眼前景物；不必追求技巧，把注意力放在自己看見的細節。"],
+      ["吉", "步步有譜", "分寸拿捏心自安，先思後作事周全；循著節奏勤回看，所向漸清好向前。", "為一件複雜的事先寫出三個可執行步驟，完成一步再檢視下一步；清晰的小路勝過匆忙猜測。"],
+      ["大吉", "心中有晴", "雲開天朗見青山，胸次澄明百事寬；記取身邊微小好，尋常日子也欣然。", "今天刻意留意三件令人感謝的小事，可以是一頓飯、一句鼓勵或完成的任務；把它們簡單記下來。"],
+      ["上吉", "同遊好景", "同行相照路途長，風物沿程各有香；停步分享眼中趣，歸時笑語滿行囊。", "與旅伴出發前互相確認想看的景點和休息需求；行程中交換發現，讓每個人的喜好都有空間。"],
+      ["中吉", "工序井然", "先後分明手不忙，備齊材料再開張；逐項完成勤核對，成品妥貼心舒暢。", "處理需要多步驟的工作時，把材料先備齊，再按順序逐項核對；完成後花一分鐘確認細節。"],
+      ["吉", "微笑迎晨", "晨鐘輕響日初升，洗漱從容氣自清；帶著笑容開新頁，今日尋常亦可珍。", "早上為自己準備一個舒服的開始，例如伸展、聽一首歌或整理床鋪；選擇容易持續的小習慣。"],
+      ["大吉", "眾志成城", "人心齊聚目標同，分擔所長氣自雄；遇事商量添妙法，齊將好景化成功。", "團隊遇到較大的任務時，先盤點每個人的專長與可用資源，再明確分配工作；適時互相支援。"],
+      ["上吉", "細節見心", "一言一事細思量，周到安排情意長；看似尋常皆用意，日常相處自生光。", "做重要交付前，檢查收件對象、格式、日期與附件等細節；周全準備能讓成果更容易被理解。"],
+      ["中吉", "自然舒心", "樹影搖窗鳥語清，閒行幾步養心情；親近草木添舒展，歸來眉宇有柔晴。", "若天氣與環境合適，到附近公園或綠地走一小段路；依自己的體力選擇節奏，感受周遭自然。"],
+      ["吉", "歡聲滿座", "好友相聚話家常，笑語盈盈滿一堂；珍惜眼前相陪伴，平凡時刻也留香。", "安排一次簡單的聚餐或通話，讓大家輪流分享近況；不必鋪張，真心相聚就是好時光。"],
+      ["大吉", "遠志可達", "胸懷遠景眼前耕，日積月添力量增；遇到新程勤校準，終朝所向見光明。", "把長期目標寫成可追蹤的里程碑，選出最近一個月能做到的項目；定期回看，按實際情況更新。"],
+      ["上吉", "清晨讀書", "晨光映卷字生輝，朗讀沉思各有味；每日一章添見識，心田漸廣好風微。", "試著在一天較清醒的時段閱讀一小段內容，結束後用一句話記下重點；固定時段比一次讀很多更易持續。"],
+      ["中吉", "好物惜用", "一物相陪歲月長，細心保養自生光；修補整理皆有意，珍惜日用福綿長。", "挑一件常用物品清潔、整理或簡單保養，確認是否需要修繕；善用手邊物件，也讓生活更有秩序。"],
+      ["吉", "歡喜相邀", "相邀共賞好風光，談笑同行興味長；心意相通無遠近，平常一聚亦難忘。", "邀一位朋友一起做兩人都喜歡的活動，事先確認時間與方便程度；自在相聚比安排繁多更重要。"]
+    ];
+
+    const wishes = [
+      "新的一年，願家人常伴身旁，笑聲日日盈滿屋簷。",
+      "願每次相聚都暖意如初，平凡日子也有家的溫柔。",
+      "新歲團圓有期，願牽掛的人都能共享一桌好菜。",
+      "願家中燈火長明，彼此體諒，歲歲相守情意深。",
+      "新年把感謝說出口，願親情在每個尋常日子裡發光。",
+      "願家人互道平安，三餐有味，四季都有相伴的溫馨。",
+      "新的一年，願相隔的心仍緊緊相連，團圓總有盼頭。",
+      "願一家人常有閒暇談天，把小小幸福慢慢收藏。",
+      "新春好景與家人共享，願每個歸來的人都被溫柔迎接。",
+      "願親友之間多些問候，少些匆忙，情誼一年比一年暖。",
+      "新年願老朋友常聯絡，隔著距離也能分享彼此近況。",
+      "願友情像窗邊的暖陽，無論何時想起都令人安心。",
+      "謝謝一路同行的朋友，願我們新歲仍能並肩看風景。",
+      "新的一年，願每次相約都有好心情，每次道別都有期待。",
+      "願真誠的友誼不怕忙碌，偶爾問候便足以暖心。",
+      "新歲一起為小目標加油，願彼此的努力都被看見。",
+      "願同學互相鼓勵，在不同步伐裡也能一起向前。",
+      "新學期新氣象，願好奇心常在，學習路上收穫滿滿。",
+      "願每次討論都激起新想法，每份合作都留下好回憶。",
+      "新年願課堂有趣、筆記清晰，進步藏在每天的積累裡。",
+      "願讀過的每一頁都化作力量，陪你走向更寬廣的世界。",
+      "新歲勇敢提問，耐心探索，讓知識在心中慢慢發芽。",
+      "願考驗成為成長的階梯，每一步都比昨天更踏實。",
+      "新的一年，願學習有方向，休息有節奏，心中有餘裕。",
+      "願工作上的好點子落地生根，努力都換來踏實的成就。",
+      "新歲合作順心，溝通順暢，忙碌之中也保有好心情。",
+      "願每個用心完成的任務，都為明天打開一扇新門。",
+      "新年工作步步穩健，遇見值得投入的挑戰與夥伴。",
+      "願付出的專注有所回響，也別忘了為生活留一點空白。",
+      "新的一年，願靈感常來敲門，創作時自在又盡興。",
+      "願奇思妙想找到出口，讓每份熱愛都長出獨特模樣。",
+      "新歲保持好奇，敢於嘗試，為平常世界添一抹新色彩。",
+      "願創意不受框架束縛，靈光一閃也能成為美好開始。",
+      "新年願手中的作品承載真心，也帶來分享的喜悅。",
+      "願每一天都平安順遂，出門有好風景，回家有盞暖燈。",
+      "新歲四時安好，心境清朗，日常步伐從容而安穩。",
+      "願窗外有晴朗天色，心裡有安定角落，日日自在平安。",
+      "新的一年，願往返路上都順順利利，所到之處皆有善意。",
+      "願生活少些煩憂，多些從容，平平安安迎接每個清晨。",
+      "新年也記得好好休息，讓身心在安靜時光裡重新充電。",
+      "願忙碌之間留一段空檔，喝杯熱茶，聽聽自己的心聲。",
+      "新歲不必事事趕路，願慢下來時也能看見沿途風光。",
+      "願夜晚有舒心的休息，清晨有重新出發的輕快心情。",
+      "新的一年，懂得停一停也是前進，願日子張弛有度。",
+      "願每天都有一件小事值得微笑，讓幸福悄悄累積成日常。",
+      "新年早晨遇見好天氣，傍晚帶著滿足回到熟悉的地方。",
+      "願窗台花開、街角有香，平常生活也藏著明亮驚喜。",
+      "新歲收下偶然的好消息，也珍惜一餐一飯的溫暖滋味。",
+      "願散步途中遇見可愛風景，把微小快樂帶回家分享。",
+      "新的一年，願有陽光、有笑聲，還有恰到好處的悠閒。",
+      "願旅途每站都有新鮮風景，歸來時裝滿故事與歡喜。",
+      "新年走遠一點看看世界，也在熟悉街巷發現新風光。",
+      "願每趟出發都帶著期待，每次回程都添一份珍貴回憶。",
+      "新歲沿著喜歡的路慢慢前行，遇見山海，也遇見自己。",
+      "願旅途中有好天氣與好心情，沿路風景都值得珍藏。",
+      "新年餐桌有熱騰騰的佳餚，舉杯時分享滿滿好心情。",
+      "願每一口都吃得安心滿足，與喜歡的人共享簡單美味。",
+      "新歲嘗遍四方好滋味，也不忘家常飯菜裡的熟悉暖意。",
+      "願廚房飄出熟悉香氣，餐桌總有笑談與舒心陪伴。",
+      "新的一年，願甜點恰好、茶香正好，日子也剛剛好。",
+      "願心中有勇氣迎接未知，腳下有方向走好眼前每一步。",
+      "新年遇到難題不慌張，給自己時間，也相信能找到方法。",
+      "願每次鼓起勇氣的嘗試，都帶你靠近想要的生活。",
+      "新歲即使步伐微小，也請相信前行本身值得肯定。",
+      "願你敢於告別不合適的舊篇章，從容寫下嶄新一頁。",
+      "新的一年，願心更柔軟也更堅定，勇敢守護所珍惜的事。",
+      "願每次改變都帶來新的視野，成長不急，日子自有答案。",
+      "新歲在跌撞中學會從容，在嘗試裡發現更多可能。",
+      "願昨日的經驗成為養分，陪你長成更自在的自己。",
+      "新的一年，願每段旅程都有收穫，每次回望都看見成長。",
+      "願心願慢慢落地，腳步穩穩向前，沿途不忘善待自己。",
+      "新年把溫柔留給身邊的人，也留一份給努力生活的自己。",
+      "願每個新開始都不必完美，只要帶著真心便很好。",
+      "新歲讓好奇領路，讓善意同行，日常便有無限可能。",
+      "願季節更迭皆有美好，春天有盼望，冬日有暖光。",
+      "新年每一天都多一點自在，少一點比較，活出自己的節奏。",
+      "願好消息接連到來，平凡時刻也能閃耀值得珍惜的光。",
+      "新歲把煩惱暫放一旁，帶著輕盈心情迎接嶄新日常。",
+      "願你常遇善意，也把善意傳出去，讓世界多一點溫暖。",
+      "新的一年，願想做的事有機會開始，正在做的事有所進展。",
+      "願每份認真都有回音，每份等待都遇見值得的時刻。",
+      "新歲心有盼望，眼有亮光，走過四季仍保有熱愛。",
+      "願日子有忙有閒、有聚有散，每種時光都過得踏實。",
+      "新年寫下喜歡的計畫，也允許自己偶爾轉彎與休息。",
+      "願笑容常在唇邊，平和留在心底，所行之處皆有暖意。",
+      "新歲遇見志趣相投的人，一起交換靈感與生活趣事。",
+      "願小小的善念匯成大大的溫柔，照亮彼此前行的路。",
+      "新年讓每次相遇都真誠，每段告別也帶著祝福。",
+      "願家門常有歸人的腳步，桌上常有分享不盡的故事。",
+      "新的一年，願身邊的人都被好好珍惜，心意常能相通。",
+      "願日常有鮮花也有晴空，偶爾下雨仍記得期待彩虹。",
+      "新歲把每個小小進步記在心上，慢慢走成喜歡的模樣。",
+      "願工作與生活彼此平衡，忙有所值，閒有所樂。",
+      "新年與重要的人多留合照，也把當下的笑聲記在心裡。",
+      "願每個清晨帶來新的希望，每個夜晚都能安心道晚安。",
+      "新歲共享團圓與歡樂，也願遠方的牽掛常有溫暖回音。",
+      "願前方道路寬廣明亮，身旁有人同行，心裡有愛可依。",
+      "新的一年，願歡喜不只在節日，更散落於每個普通日子。",
+      "願好好生活成為每天的答案，年年都有值得期待的相逢。",
+      "新歲願心中常有柔和燈火，照亮想去的方向與歸來的路。"
+    ];
+
+    const greetings = [...wishes];
+    const $ = id => document.getElementById(id);
+    let fortuneDeck = [], wishDeck = [], cardDeck = [];
+    let lastFortune = -1, lastWish = -1, lastCard = -1;
+    const newYearTarget = new Date(2027, 1, 6, 0, 0, 0).getTime();
+    let fortuneDrawTimer = null, drawingFortune = false;
+    let toastTimer;
+
+    function drawFromDeck(size, deck, previous) {
+      let bag = deck.length ? [...deck] : Array.from({ length: size }, (_, i) => i);
+      if (!deck.length) {
+        for (let i = bag.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [bag[i], bag[j]] = [bag[j], bag[i]];
+        }
+        const last = bag.length - 1;
+        if (bag.length > 1 && bag[last] === previous) {
+          [bag[last], bag[0]] = [bag[0], bag[last]];
+        }
+      }
+      return { index: bag.pop(), remaining: bag };
+    }
+
+    function updateCountdown() {
+      const remaining = Math.max(0, newYearTarget - Date.now());
+      const total = Math.floor(remaining / 1000);
+      if (remaining === 0) {
+        $("countdown-title").textContent = "新年快樂";
+        $("countdown-units").classList.add("hide");
+        $("countdown-finished").classList.remove("hide");
+        return;
+      }
+      $("countdown-days").textContent = String(Math.floor(total / 86400)).padStart(2, "0");
+      $("countdown-hours").textContent = String(Math.floor(total % 86400 / 3600)).padStart(2, "0");
+      $("countdown-minutes").textContent = String(Math.floor(total % 3600 / 60)).padStart(2, "0");
+      $("countdown-seconds").textContent = String(total % 60).padStart(2, "0");
+    }
+
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
+
+    function notify(text) {
+      const t = $("toast");
+      t.textContent = text;
+      t.classList.remove("hide");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add("hide"), 2400);
+    }
+
+    function revealNextFortune() {
+      const draw = drawFromDeck(fortunes.length, fortuneDeck, lastFortune);
+      fortuneDeck = draw.remaining;
+      lastFortune = draw.index;
+      const [g, title, verse, note] = fortunes[draw.index];
+      $("grade").textContent = "— " + g + " —";
+      $("fortune-title").textContent = title;
+      $("verse").textContent = verse;
+      $("note").textContent = note;
+      const card = $("fortune-card");
+      card.classList.remove("is-drawing");
+      card.classList.add("is-revealed");
+      card.setAttribute("aria-busy", "false");
+      $("draw").textContent = "↻ 再抽一支";
+    }
+
+    function drawFortune() {
+      if (drawingFortune) return;
+      drawingFortune = true;
+      const card = $("fortune-card"), button = $("draw");
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        drawingFortune = false;
+        revealNextFortune();
+        return;
+      }
+      card.classList.add("is-drawing");
+      card.setAttribute("aria-busy", "true");
+      button.disabled = true;
+      button.textContent = "正在搖籤…";
+      fortuneDrawTimer = window.setTimeout(() => {
+        fortuneDrawTimer = null;
+        drawingFortune = false;
+        revealNextFortune();
+        button.disabled = false;
+      }, 620);
+    }
+
+    function drawWish() {
+      const draw = drawFromDeck(wishes.length, wishDeck, lastWish);
+      wishDeck = draw.remaining;
+      lastWish = draw.index;
+      $("wish").value = wishes[draw.index];
+      updateWish();
+    }
+
+    function updateWish() {
+      $("count").textContent = [...$("wish").value].length + "/100";
+      $("preview").textContent = $("wish").value.trim() || "你的祝福會出現在這裡";
+    }
+
+    async function copyText(text) {
+      if (navigator.clipboard?.writeText) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return;
+        } catch {}
+      }
+      const t = document.createElement("textarea");
+      t.value = text;
+      t.setAttribute("readonly", "");
+      t.style.position = "fixed";
+      t.style.opacity = "0";
+      document.body.append(t);
+      t.focus();
+      t.select();
+      const ok = document.execCommand("copy");
+      t.remove();
+      if (!ok) throw new Error("copy unavailable");
+    }
+
+    function savePng(text, title) {
+      const c = document.createElement("canvas");
+      c.width = 1200;
+      c.height = 1500;
+      const x = c.getContext("2d");
+      if (!x) throw new Error("Canvas unavailable");
+      x.fillStyle = "#8f202b";
+      x.fillRect(0, 0, 1200, 1500);
+      x.fillStyle = "#fcf6e9";
+      x.fillRect(48, 48, 1104, 1404);
+      x.strokeStyle = "#d5b474";
+      x.lineWidth = 2;
+      x.strokeRect(68, 68, 1064, 1364);
+      x.strokeStyle = "#e8d9ba";
+      x.lineWidth = 1;
+      x.strokeRect(82, 82, 1036, 1336);
+
+      function flower(cx, cy, r) {
+        x.fillStyle = "#c84745";
+        for (let i = 0; i < 5; i++) {
+          const a = i * Math.PI * 2 / 5 - Math.PI / 2;
+          x.beginPath();
+          x.arc(cx + Math.cos(a) * r * .62, cy + Math.sin(a) * r * .62, r * .37, 0, Math.PI * 2);
+          x.fill();
+        }
+        x.fillStyle = "#d9ad62";
+        x.beginPath();
+        x.arc(cx, cy, r * .16, 0, Math.PI * 2);
+        x.fill();
+      }
+
+      flower(120, 135, 30);
+      flower(1080, 1360, 34);
+      flower(1032, 132, 20);
+      flower(164, 1360, 18);
+
+      x.textAlign = "center";
+      x.textBaseline = "middle";
+      x.strokeStyle = "#ba914f";
+      x.beginPath();
+      x.arc(600, 226, 54, 0, Math.PI * 2);
+      x.stroke();
+      x.fillStyle = "#a72530";
+      x.font = "48px serif";
+      x.fillText("春", 600, 226);
+      x.fillStyle = "#a28258";
+      x.font = "22px Georgia, serif";
+      x.fillText("A NEW YEAR WISH", 600, 332);
+      x.fillStyle = "#9f2731";
+      x.font = "64px serif";
+      x.fillText(title.trim() || "新年好", 600, 435, 900);
+      x.strokeStyle = "#d6bd91";
+      x.beginPath();
+      x.moveTo(360, 500);
+      x.lineTo(840, 500);
+      x.stroke();
+      x.fillStyle = "#b8232f";
+      x.font = "22px serif";
+      x.fillText("✿", 600, 500);
+
+      x.fillStyle = "#49372d";
+      x.font = "48px serif";
+      const lines = [];
+      let line = "";
+      for (const ch of [...text.trim().replace(/\s*\n\s*/g, " ")]) {
+        if (line && x.measureText(line + ch).width > 870) {
+          lines.push(line);
+          line = ch;
+        } else {
+          line += ch;
+        }
+      }
+      if (line) lines.push(line);
+      const dy = 78;
+      const y = 760 - (lines.length - 1) * dy / 2;
+      lines.forEach((s, i) => x.fillText(s, 600, y + i * dy));
+
+      x.strokeStyle = "#d6bd91";
+      x.beginPath();
+      x.moveTo(415, 1105);
+      x.lineTo(785, 1105);
+      x.stroke();
+      x.fillStyle = "#846a48";
+      x.font = "28px serif";
+      x.fillText("平安喜樂・萬事順心", 600, 1165);
+      x.fillStyle = "#a48861";
+      x.font = "20px serif";
+      x.fillText("把新年的好意頭，送到每個人身邊", 600, 1235);
+
+      const a = document.createElement("a");
+      a.download = "新年祝福卡.png";
+      a.href = c.toDataURL("image/png");
+      a.click();
+    }
+
+    function showShareFallback() {
+      const dialog = $("share-fallback");
+      dialog.classList.remove("hide");
+      setTimeout(() => $("share-fallback-url").focus(), 0);
+      notify("分享面板未開啟，請複製下方網站連結");
+    }
+
+    $("draw").addEventListener("click", drawFortune);
+
+    $("theme-toggle").addEventListener("click", () => {
+      const night = document.body.classList.toggle("night-mode");
+      const button = $("theme-toggle");
+      button.setAttribute("aria-pressed", String(night));
+      button.setAttribute("aria-label", night ? "切換日間模式" : "切換夜間模式");
+      $("theme-icon").textContent = night ? "☀" : "☾";
+      $("theme-label").textContent = night ? "日間" : "夜間";
+    });
+
+    $("wish").addEventListener("input", updateWish);
+    $("card-title").addEventListener("input", () => {
+      $("title-preview").textContent = $("card-title").value.trim() || "新年好";
+    });
+    $("inspire").addEventListener("click", drawWish);
+
+    $("copy").addEventListener("click", async () => {
+      if (!$("wish").value.trim()) return notify("先寫下一句想送出的祝福");
+      try {
+        await copyText($("wish").value);
+        notify("祝福已複製，快送給重要的人吧");
+      } catch {
+        notify("複製暫時不可用，請長按選取文字");
+      }
+    });
+
+    $("download").addEventListener("click", () => {
+      if (!$("wish").value.trim()) return notify("先寫下一句祝福，再下載小卡吧");
+      try {
+        savePng($("wish").value, $("card-title").value);
+        notify("祝福小卡 PNG 已下載");
+      } catch {
+        notify("目前無法建立 PNG，請再試一次");
+      }
+    });
+
+    $("open-card").addEventListener("click", () => {
+      const card = $("greet-card"), button = $("open-card");
+      if (card.classList.contains("open")) {
+        card.classList.remove("open");
+        button.setAttribute("aria-expanded", "false");
+        button.textContent = "打開祝福卡 →";
+        return;
+      }
+      const draw = drawFromDeck(greetings.length, cardDeck, lastCard);
+      cardDeck = draw.remaining;
+      lastCard = draw.index;
+      $("flip-message").textContent = greetings[draw.index];
+      card.classList.add("open");
+      button.setAttribute("aria-expanded", "true");
+      button.textContent = "關閉祝福卡 ←";
+    });
+
+    $("share-fallback-close").addEventListener("click", () => {
+      $("share-fallback").classList.add("hide");
+    });
+
+    $("share-fallback-copy").addEventListener("click", async () => {
+      try {
+        await copyText("https://51j556-del.github.io/NewYear.html");
+        $("share-fallback").classList.add("hide");
+        notify("網站連結已複製，可以分享給親友");
+      } catch {
+        notify("無法自動複製，請長按網址選取後複製");
+      }
+    });
+
+    $("share-fallback-url").addEventListener("focus", event => event.currentTarget.select());
+
+    $("share-button").addEventListener("click", async () => {
+      const data = {
+        title: "新年好｜把祝福送出去",
+        text: "送你一張新春祝福箋，祝新年快樂、平安喜樂。",
+        url: "https://51j556-del.github.io/NewYear.html"
+      };
+      try {
+        if (navigator.share && (!navigator.canShare || navigator.canShare(data))) {
+          await navigator.share(data);
+          return;
+        }
+        await copyText(data.url);
+        notify("網站連結已複製，可以分享給親友");
+      } catch (e) {
+        if (e.name === "AbortError") return;
+        try {
+          await copyText(data.url);
+          notify("分享未開啟，網站連結已複製");
+        } catch {
+          showShareFallback();
+        }
+      }
+    });
+  </script>
+</body>
+</html>
