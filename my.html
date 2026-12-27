@@ -1,69 +1,834 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-  <meta charset="UTF-8">
+  <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>網站維修中</title>
+  <title>新年快樂｜Leo寧</title>
+  <!-- 引入 Google 字體 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
   <style>
+    /* 白天喜慶配色（暖米宣紙 × 朱紅 × 鎏金） */
+    :root {
+      --bg: #fff8ee;
+      --bg-gradient: radial-gradient(circle at top left, #fee2e2, transparent 48%),
+                     radial-gradient(circle at top right, #fef3c7, #fff8ee 55%);
+      --card: rgba(255, 252, 246, 0.93);
+      --card-subtle: #fff4e3;
+      --text: #291815;
+      --text-muted: #5c4033;
+      --title-color: #b91c1c;
+      --red: #b91c1c;
+      --red-btn: #b91c1c;
+      --red-hover: #991b1b;
+      --red-soft: #fef2f2;
+      --gold: #b45309;
+      --gold-soft: #fef3c7;
+      --border: #f3d5a5;
+      --shadow: 0 10px 28px rgba(153, 27, 27, 0.09);
+      --glow: none;
+    }
+
+    /* 除夕夜景配色（深漆紅黑 × 燈籠暖金玻璃擬態） */
+    body.dark {
+      --bg: #140505;
+      --bg-gradient: linear-gradient(to bottom, #160404 0%, #3b0a0a 48%, #1d090d 82%, #120406 100%);
+      --card: rgba(255, 215, 130, 0.08);
+      --card-subtle: rgba(255, 215, 130, 0.09);
+      --text: #fff7ed;
+      --text-muted: #e7d5c0;
+      --title-color: #fde047;
+      --red: #f87171;
+      --red-btn: #dc2626;
+      --red-hover: #ef4444;
+      --red-soft: rgba(220, 38, 38, 0.25);
+      --gold: #fbbf24;
+      --gold-soft: rgba(251, 191, 36, 0.18);
+      --border: rgba(251, 191, 36, 0.28);
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      --glow: 0 0 12px rgba(253, 224, 71, 0.55),
+              0 0 24px rgba(220, 38, 38, 0.45);
+    }
+
     * {
       box-sizing: border-box;
-      margin: 0;
-      padding: 0;
     }
 
     body {
+      margin: 0;
       min-height: 100vh;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      padding: 24px;
-      background-color: #f4f6f8;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", "PingFang TC", sans-serif;
-      color: #222;
+      background-color: var(--bg);
+      background-image: var(--bg-gradient);
+      color: var(--text);
+      font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+      line-height: 1.7;
+      padding: 24px 16px 48px;
+      transition: background-color 0.25s ease, color 0.25s ease;
+      overflow-x: hidden;
+    }
+
+    .festive-font {
+      font-family: "Noto Serif TC", "PMingLiU", serif;
+    }
+
+    /* Canvas 金粉紅紙特效層（固定鋪滿整個視窗，不擋住點擊） */
+    #festive-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
     }
 
     .container {
-      width: 100%;
-      max-width: 420px;
-      padding: 48px 32px;
-      text-align: center;
-      background-color: #ffffff;
-      border-radius: 16px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+      position: relative;
+      z-index: 1;
+      max-width: 720px;
+      margin: 0 auto;
     }
 
-    h1 {
-      font-size: 28px;
+    /* 右上角控制按鈕 */
+    .top-bar {
+      display: flex;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .pill-btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-family: inherit;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .pill-btn:hover {
+      transform: translateY(-1px);
+      border-color: var(--gold);
+    }
+
+    /* 通用卡片樣式 */
+    .card {
+      background: var(--card);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    /* 頂部新春主視覺名片區 */
+    .hero {
+      text-align: center;
+      padding: 38px 28px;
+      border-top: 5px solid var(--red-btn);
+    }
+
+    .avatar {
+      width: 100px;
+      height: 100px;
+      margin: 0 auto 16px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--red-soft), var(--gold-soft));
+      border: 2px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    @keyframes sway {
+      0%, 100% { transform: rotate(-4deg) translateY(0px); }
+      50% { transform: rotate(4deg) translateY(-6px); }
+    }
+
+    .swaying {
+      transform-origin: top center;
+      animation: sway 3.6s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+
+    .greeting-sub {
+      font-size: 16px;
       font-weight: 700;
-      margin-bottom: 32px;
-      letter-spacing: 0.05em;
+      letter-spacing: 3px;
+      color: var(--gold);
+      margin: 0 0 6px;
+    }
+
+    .hero h1 {
+      font-size: 40px;
+      font-weight: 900;
+      margin: 0 0 10px;
+      color: var(--title-color);
+      letter-spacing: 4px;
+      text-shadow: var(--glow);
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 16px;
+      margin: 0 0 18px;
+    }
+
+    .status {
+      display: inline-block;
+      background: var(--gold-soft);
+      color: var(--gold);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 16px;
+      border-radius: 999px;
+    }
+
+    /* 區塊標題 */
+    h2 {
+      font-size: 20px;
+      margin: 0 0 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-text {
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    /* 即時時鐘與倒數計時區 */
+    .clock-panel {
+      background: var(--card-subtle);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .clock-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .current-date {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--gold);
+      letter-spacing: 0.5px;
+    }
+
+    .format-btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .format-btn:hover {
+      border-color: var(--gold);
+      transform: translateY(-1px);
+    }
+
+    .clock-display {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .ampm-badge {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    .ampm-badge.hidden {
+      display: none;
+    }
+
+    .current-time {
+      font-size: 36px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .countdown-label {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 15px;
+      margin: 0 0 12px;
+    }
+
+    .countdown-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .time-box {
+      background: var(--card-subtle);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 8px;
+      text-align: center;
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .time-box:hover {
+      transform: translateY(-4px) scale(1.04);
+      border-color: var(--gold);
+      box-shadow: 0 6px 18px rgba(185, 28, 28, 0.2);
+    }
+
+    .time-value {
+      font-size: 38px;
+      font-weight: 900;
+      line-height: 1.15;
+      margin-bottom: 4px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .time-value.seconds {
+      color: var(--red);
+    }
+
+    .time-unit {
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .greeting-message {
+      display: none;
+      margin-top: 16px;
+      text-align: center;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    .greeting-message.show {
+      display: block;
+    }
+
+    .greeting-message.pulse {
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    /* 三格卡片 */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+    }
+
+    .mini-card {
+      background: var(--card-subtle);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .mini-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--gold);
+    }
+
+    .mini-card .icon {
+      font-size: 26px;
+      margin-bottom: 6px;
+    }
+
+    .mini-card h3 {
+      font-size: 16px;
+      margin: 0 0 6px;
+    }
+
+    .mini-card p {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    /* 紅金交錯標籤 */
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .tag {
+      background: var(--red-soft);
+      color: var(--red);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .tag.gold {
+      background: var(--gold-soft);
+      color: var(--gold);
+    }
+
+    /* 連結按鈕 */
+    .links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 12px;
     }
 
     .btn {
       display: inline-block;
-      padding: 14px 28px;
-      background-color: #c0392b;
+      background: var(--red-btn);
       color: #ffffff;
-      font-size: 16px;
-      font-weight: 600;
       text-decoration: none;
-      border-radius: 8px;
-      transition: background-color 0.2s ease, transform 0.1s ease;
+      padding: 10px 22px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 600;
+      transition: background 0.2s ease, transform 0.2s ease;
     }
 
     .btn:hover {
-      background-color: #a93226;
+      background: var(--red-hover);
+      transform: translateY(-2px);
     }
 
-    .btn:active {
-      transform: scale(0.98);
+    footer {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 28px;
+    }
+
+    @media (max-width: 520px) {
+      .card {
+        padding: 22px 18px;
+      }
+
+      .hero h1 {
+        font-size: 32px;
+      }
+
+      .current-time {
+        font-size: 28px;
+        letter-spacing: 2px;
+      }
+
+      .countdown-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .time-value {
+        font-size: 32px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .swaying,
+      .greeting-message.pulse {
+        animation: none;
+      }
     }
   </style>
 </head>
 <body>
-  <main class="container">
-    <h1>網站維修中</h1>
-    <a href="https://51j556-del.github.io/Christmas.html" class="btn">前往聖誕小卡編輯器</a>
-  </main>
+  <!-- Canvas 背景金粉紅紙層 -->
+  <canvas id="festive-canvas" aria-hidden="true"></canvas>
+
+  <div class="container">
+    <!-- 右上角控制按鈕 -->
+    <div class="top-bar">
+      <button class="pill-btn" id="effectToggle" type="button">🎆 暫停特效</button>
+      <button class="pill-btn" id="themeToggle" type="button">🏮 除夕夜景</button>
+    </div>
+
+    <!-- 1. 新春主視覺與個人名片 -->
+    <header class="card hero">
+      <div class="avatar">
+        <!-- SVG 紅燈籠 -->
+        <svg class="swaying" width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <line x1="32" y1="2" x2="32" y2="10" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round"/>
+          <rect x="23" y="10" width="18" height="5" rx="2" fill="#F59E0B"/>
+          <ellipse cx="32" cy="29" rx="18" ry="15" fill="#DC2626"/>
+          <ellipse cx="32" cy="29" rx="9" ry="15" fill="none" stroke="#FBBF24" stroke-width="1.4" opacity="0.85"/>
+          <line x1="32" y1="14" x2="32" y2="44" stroke="#FBBF24" stroke-width="1.3" opacity="0.75"/>
+          <rect x="26" y="23" width="12" height="12" rx="1" transform="rotate(45 32 29)" fill="#FBBF24" opacity="0.9"/>
+          <circle cx="32" cy="29" r="3" fill="#B91C1C"/>
+          <rect x="23" y="43" width="18" height="5" rx="2" fill="#F59E0B"/>
+          <line x1="32" y1="48" x2="32" y2="60" stroke="#F59E0B" stroke-width="2.4" stroke-linecap="round"/>
+          <line x1="28" y1="48" x2="26" y2="58" stroke="#DC2626" stroke-width="2" stroke-linecap="round"/>
+          <line x1="36" y1="48" x2="38" y2="58" stroke="#DC2626" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <p class="greeting-sub">恭喜發財・歲次丁未</p>
+      <h1 class="festive-font">新年快樂！</h1>
+      <p class="subtitle">嗨，我是 Leo寧！歡迎來到我的新春小天地。</p>
+      <span class="status">🧧 祝你平安順心、萬事如意</span>
+    </header>
+
+    <!-- 2. 即時時間與農曆新年倒數 -->
+    <section class="card">
+      <h2>⏰ 現在時間 &amp; 新年倒數</h2>
+
+      <div class="clock-panel">
+        <div class="clock-header">
+          <span id="current-date" class="current-date">載入日期中...</span>
+          <button id="toggle-format" class="format-btn" type="button">切換 12 小時制</button>
+        </div>
+        <div class="clock-display">
+          <span id="ampm-badge" class="ampm-badge hidden"></span>
+          <span id="current-time" class="current-time">00:00:00</span>
+        </div>
+      </div>
+
+      <p class="countdown-label">距離 2027 農曆新年（2/6 正月初一）還有：</p>
+      <div class="countdown-grid">
+        <div class="time-box">
+          <div id="days" class="time-value festive-font">00</div>
+          <div class="time-unit">Days / 天</div>
+        </div>
+        <div class="time-box">
+          <div id="hours" class="time-value festive-font">00</div>
+          <div class="time-unit">Hours / 時</div>
+        </div>
+        <div class="time-box">
+          <div id="minutes" class="time-value festive-font">00</div>
+          <div class="time-unit">Minutes / 分</div>
+        </div>
+        <div class="time-box">
+          <div id="seconds" class="time-value festive-font seconds">00</div>
+          <div class="time-unit">Seconds / 秒</div>
+        </div>
+      </div>
+
+      <div id="greeting-message" class="greeting-message">
+        🧧 新年快樂！恭喜發財，萬事如意！ 🏮
+      </div>
+    </section>
+
+    <!-- 3. 新春祝福與關於我 -->
+    <section class="card">
+      <h2>🧨 新春祝福 &amp; 關於我</h2>
+      <p class="section-text">
+        <!-- 改這裡：寫你想送給大家的新年祝福，或簡單介紹自己 -->
+        新的一年就要來了，祝看到這個網頁的你新年快樂、身體健康、學業或生活都順順利利！不管是和家人吃團圓飯、領紅包，還是在家好好休息放鬆，都希望你過個開心又溫暖的好年。這是我在 GitHub Pages 上親手做的小網站，之後也會繼續把這裡慢慢變有趣。
+      </p>
+    </section>
+
+    <!-- 4. 我的新年小清單 -->
+    <section class="card">
+      <h2>🧧 我的新年小清單</h2>
+      <div class="grid">
+        <div class="mini-card">
+          <div class="icon">🍊</div>
+          <!-- 改這裡：第一項內容 -->
+          <h3>過年最愛</h3>
+          <p>寫下你過年最喜歡做的事，例如吃團圓飯、領紅包、跟家人聊天或追劇休息。</p>
+        </div>
+        <div class="mini-card">
+          <div class="icon">🎵</div>
+          <h3>正在學的東西</h3>
+          <p>正在練習木琴，同時學習如何好好利用時間。</p>
+        </div>
+        <div class="mini-card">
+          <div class="icon">🌟</div>
+          <!-- 改這裡：第三項內容 -->
+          <h3>新年小願望</h3>
+          <p>希望新的一年一切順利，也能學到更多有趣的新技能。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. 過年關鍵字標籤 -->
+    <section class="card">
+      <h2>🏮 過年關鍵字</h2>
+      <div class="tags">
+        <!-- 改這裡：自由增減標籤，加上 class="tag gold" 就會變金色 -->
+        <span class="tag">新年快樂</span>
+        <span class="tag gold">恭喜發財</span>
+        <span class="tag">平安順心</span>
+        <span class="tag gold">木琴練習</span>
+        <span class="tag">時間管理</span>
+      </div>
+    </section>
+
+    <!-- 6. 舊頁面連結（不需要的話可以把整個 section 刪掉） -->
+    <section class="card">
+      <h2>🎄 回顧聖誕節頁面</h2>
+      <p class="section-text">點擊下方按鈕打開我之前做的聖誕節專屬頁面：</p>
+      <div class="links">
+        <a class="btn" href="https://51j556-del.github.io/Christmas.html" target="_blank" rel="noopener noreferrer">前往聖誕節頁面</a>
+      </div>
+    </section>
+
+    <!-- 頁尾 -->
+    <footer>
+      © 2026 Leo寧 · 新年快樂 · 使用 GitHub Pages 建立
+    </footer>
+  </div>
+
+  <script>
+    // --- 深淺色模式切換 ---
+    const themeToggle = document.getElementById('themeToggle');
+    themeToggle.addEventListener('click', () => {
+      document.body.classList.toggle('dark');
+      const isDark = document.body.classList.contains('dark');
+      themeToggle.textContent = isDark ? '☀️ 白天喜慶' : '🏮 除夕夜景';
+    });
+
+    // --- 倒數目標設定（改這三行就能換成元旦或其他年份的農曆新年） ---
+    const TARGET_YEAR = 2027;
+    const TARGET_MONTH = 2; // 1～12 月（2 代表 2 月）
+    const TARGET_DAY = 6;   // 2027 農曆正月初一（丁未羊年）
+
+    // --- 即時時鐘與倒數計時 ---
+    let is24Hour = true;
+    const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+    const currentDateEl = document.getElementById('current-date');
+    const currentTimeEl = document.getElementById('current-time');
+    const ampmBadgeEl = document.getElementById('ampm-badge');
+    const toggleFormatBtn = document.getElementById('toggle-format');
+    const daysEl = document.getElementById('days');
+    const hoursEl = document.getElementById('hours');
+    const minutesEl = document.getElementById('minutes');
+    const secondsEl = document.getElementById('seconds');
+    const greetingEl = document.getElementById('greeting-message');
+
+    function updateClock(now) {
+      const year = now.getFullYear();
+      const month = now.getMonth() + 1;
+      const day = now.getDate();
+      const weekday = weekdays[now.getDay()];
+
+      currentDateEl.textContent = `${year}年${month}月${day}日 ${weekday}`;
+
+      let hours = now.getHours();
+      const minutes = now.getMinutes().toString().padStart(2, '0');
+      const seconds = now.getSeconds().toString().padStart(2, '0');
+
+      if (is24Hour) {
+        ampmBadgeEl.classList.add('hidden');
+        currentTimeEl.textContent = `${hours.toString().padStart(2, '0')}:${minutes}:${seconds}`;
+      } else {
+        const period = hours < 12 ? '上午' : '下午';
+        hours = hours % 12 || 12;
+        ampmBadgeEl.textContent = period;
+        ampmBadgeEl.classList.remove('hidden');
+        currentTimeEl.textContent = `${hours.toString().padStart(2, '0')}:${minutes}:${seconds}`;
+      }
+    }
+
+    toggleFormatBtn.addEventListener('click', () => {
+      is24Hour = !is24Hour;
+      toggleFormatBtn.textContent = is24Hour ? '切換 12 小時制' : '切換 24 小時制';
+      updateClock(new Date());
+    });
+
+    function updateCountdown(now) {
+      const targetStart = new Date(TARGET_YEAR, TARGET_MONTH - 1, TARGET_DAY, 0, 0, 0);
+      const targetEnd = new Date(TARGET_YEAR, TARGET_MONTH - 1, TARGET_DAY + 1, 0, 0, 0);
+
+      // 正月初一當天
+      if (now >= targetStart && now < targetEnd) {
+        daysEl.textContent = '00';
+        hoursEl.textContent = '00';
+        minutesEl.textContent = '00';
+        secondsEl.textContent = '00';
+        greetingEl.textContent = '🧧 新年快樂！恭喜發財，萬事如意！ 🏮';
+        greetingEl.classList.add('show', 'pulse');
+        return;
+      }
+
+      // 過了目標日期之後
+      if (now >= targetEnd) {
+        daysEl.textContent = '00';
+        hoursEl.textContent = '00';
+        minutesEl.textContent = '00';
+        secondsEl.textContent = '00';
+        greetingEl.textContent = `🎊 ${TARGET_YEAR} 新年快樂！祝你新的一年平安順心！`;
+        greetingEl.classList.add('show');
+        greetingEl.classList.remove('pulse');
+        return;
+      }
+
+      greetingEl.classList.remove('show', 'pulse');
+
+      const difference = Math.max(0, targetStart - now);
+      const days = Math.floor(difference / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((difference % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+      const minutes = Math.floor((difference % (1000 * 60 * 60)) / (1000 * 60));
+      const seconds = Math.floor((difference % (1000 * 60)) / 1000);
+
+      daysEl.textContent = days.toString().padStart(2, '0');
+      hoursEl.textContent = hours.toString().padStart(2, '0');
+      minutesEl.textContent = minutes.toString().padStart(2, '0');
+      secondsEl.textContent = seconds.toString().padStart(2, '0');
+    }
+
+    function tick() {
+      const now = new Date();
+      updateClock(now);
+      updateCountdown(now);
+    }
+
+    tick();
+    setInterval(tick, 1000);
+
+    // --- Canvas 金粉與紅金紙花特效（自動配合白天／夜景模式變色） ---
+    const canvas = document.getElementById('festive-canvas');
+    const ctx = canvas.getContext('2d');
+    const effectToggle = document.getElementById('effectToggle');
+
+    let width = 0;
+    let height = 0;
+    let particles = [];
+    let effectEnabled = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let animationFrameId = null;
+
+    function resize() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    }
+
+    class FestiveParticle {
+      constructor() {
+        this.reset(true);
+      }
+
+      reset(initial = false) {
+        this.x = Math.random() * width;
+        this.y = initial ? Math.random() * height : -12;
+        this.isConfetti = Math.random() > 0.55;
+        this.size = this.isConfetti ? Math.random() * 3.5 + 2.5 : Math.random() * 2.5 + 1;
+        this.speed = Math.random() * 0.9 + 0.45;
+        this.wind = Math.random() * 0.6 - 0.3;
+        this.angle = Math.random() * Math.PI * 2;
+        this.spin = (Math.random() - 0.5) * 0.04;
+        this.opacity = Math.random() * 0.45 + 0.3;
+        this.colorIndex = Math.floor(Math.random() * 3);
+      }
+
+      update() {
+        this.y += this.speed;
+        this.x += this.wind;
+        this.angle += this.spin;
+
+        if (this.y > height + 12) {
+          this.reset(false);
+        }
+        if (this.x > width + 10) this.x = -10;
+        if (this.x < -10) this.x = width + 10;
+      }
+
+      draw(palette) {
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.angle);
+        ctx.fillStyle = `rgba(${palette[this.colorIndex]}, ${this.opacity})`;
+
+        if (this.isConfetti) {
+          ctx.fillRect(-this.size, -this.size * 0.55, this.size * 2, this.size * 1.1);
+        } else {
+          ctx.beginPath();
+          ctx.arc(0, 0, this.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    function initParticles() {
+      particles = [];
+      const count = window.innerWidth < 768 ? 55 : 110;
+      for (let i = 0; i < count; i++) {
+        particles.push(new FestiveParticle());
+      }
+    }
+
+    function animate() {
+      if (!effectEnabled) {
+        animationFrameId = null;
+        return;
+      }
+
+      ctx.clearRect(0, 0, width, height);
+      const isDark = document.body.classList.contains('dark');
+      const palette = isDark
+        ? ['253, 224, 71', '251, 191, 36', '248, 113, 113']
+        : ['217, 119, 6', '220, 38, 38', '245, 158, 11'];
+
+      particles.forEach(p => {
+        p.update();
+        p.draw(palette);
+      });
+
+      animationFrameId = requestAnimationFrame(animate);
+    }
+
+    function updateEffectUI() {
+      effectToggle.textContent = effectEnabled ? '🎆 暫停特效' : '🎆 開啟特效';
+    }
+
+    effectToggle.addEventListener('click', () => {
+      effectEnabled = !effectEnabled;
+      updateEffectUI();
+
+      if (effectEnabled) {
+        if (!animationFrameId) animate();
+      } else {
+        if (animationFrameId) {
+          cancelAnimationFrame(animationFrameId);
+          animationFrameId = null;
+        }
+        ctx.clearRect(0, 0, width, height);
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      resize();
+      initParticles();
+    });
+
+    resize();
+    initParticles();
+    updateEffectUI();
+    if (effectEnabled) {
+      animate();
+    }
+  </script>
 </body>
 </html>
