@@ -72,7 +72,7 @@
       font-family: "Noto Serif TC", "PMingLiU", serif;
     }
 
-    /* Canvas 金粉紅紙特效層（固定鋪滿整個視窗，不擋住點擊） */
+    /* Canvas 金粉紅紙特效層 */
     #festive-canvas {
       position: fixed;
       inset: 0;
@@ -438,20 +438,16 @@
       .card {
         padding: 22px 18px;
       }
-
       .hero h1 {
         font-size: 32px;
       }
-
       .current-time {
         font-size: 28px;
         letter-spacing: 2px;
       }
-
       .countdown-grid {
         grid-template-columns: repeat(2, 1fr);
       }
-
       .time-value {
         font-size: 32px;
       }
@@ -544,7 +540,6 @@
     <section class="card">
       <h2>🧨 新春祝福 &amp; 關於我</h2>
       <p class="section-text">
-        <!-- 改這裡：寫你想送給大家的新年祝福，或簡單介紹自己 -->
         新的一年就要來了，祝看到這個網頁的你新年快樂、身體健康、學業或生活都順順利利！不管是和家人吃團圓飯、領紅包，還是在家好好休息放鬆，都希望你過個開心又溫暖的好年。這是我在 GitHub Pages 上親手做的小網站，之後也會繼續把這裡慢慢變有趣。
       </p>
     </section>
@@ -555,7 +550,6 @@
       <div class="grid">
         <div class="mini-card">
           <div class="icon">🍊</div>
-          <!-- 改這裡：第一項內容 -->
           <h3>過年最愛</h3>
           <p>寫下你過年最喜歡做的事，例如吃團圓飯、領紅包、跟家人聊天或追劇休息。</p>
         </div>
@@ -566,7 +560,6 @@
         </div>
         <div class="mini-card">
           <div class="icon">🌟</div>
-          <!-- 改這裡：第三項內容 -->
           <h3>新年小願望</h3>
           <p>希望新的一年一切順利，也能學到更多有趣的新技能。</p>
         </div>
@@ -577,7 +570,6 @@
     <section class="card">
       <h2>🏮 過年關鍵字</h2>
       <div class="tags">
-        <!-- 改這裡：自由增減標籤，加上 class="tag gold" 就會變金色 -->
         <span class="tag">新年快樂</span>
         <span class="tag gold">恭喜發財</span>
         <span class="tag">平安順心</span>
@@ -586,7 +578,7 @@
       </div>
     </section>
 
-    <!-- 6. 舊頁面連結（不需要的話可以把整個 section 刪掉） -->
+    <!-- 6. 舊頁面連結 -->
     <section class="card">
       <h2>🎄 回顧聖誕節頁面</h2>
       <p class="section-text">點擊下方按鈕打開我之前做的聖誕節專屬頁面：</p>
@@ -602,140 +594,250 @@
   </div>
 
   <script>
-    // --- 深淺色模式切換 ---
-    const themeToggle = document.getElementById('themeToggle');
-    themeToggle.addEventListener('click', () => {
-      document.body.classList.toggle('dark');
-      const isDark = document.body.classList.contains('dark');
-      themeToggle.textContent = isDark ? '☀️ 白天喜慶' : '🏮 除夕夜景';
-    });
+    // 1. 優先啟動即時時鐘與新年倒數
+    (function () {
+      var TARGET_YEAR = 2027;
+      var TARGET_MONTH = 2; // 1～12 月（2 代表 2 月）
+      var TARGET_DAY = 6;   // 2027 農曆正月初一（丁未羊年）
 
-    // --- 倒數目標設定（改這三行就能換成元旦或其他年份的農曆新年） ---
-    const TARGET_YEAR = 2027;
-    const TARGET_MONTH = 2; // 1～12 月（2 代表 2 月）
-    const TARGET_DAY = 6;   // 2027 農曆正月初一（丁未羊年）
+      var is24Hour = true;
+      var weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+      var currentDateEl = document.getElementById('current-date');
+      var currentTimeEl = document.getElementById('current-time');
+      var ampmBadgeEl = document.getElementById('ampm-badge');
+      var toggleFormatBtn = document.getElementById('toggle-format');
+      var daysEl = document.getElementById('days');
+      var hoursEl = document.getElementById('hours');
+      var minutesEl = document.getElementById('minutes');
+      var secondsEl = document.getElementById('seconds');
+      var greetingEl = document.getElementById('greeting-message');
 
-    // --- 即時時鐘與倒數計時 ---
-    let is24Hour = true;
-    const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
-    const currentDateEl = document.getElementById('current-date');
-    const currentTimeEl = document.getElementById('current-time');
-    const ampmBadgeEl = document.getElementById('ampm-badge');
-    const toggleFormatBtn = document.getElementById('toggle-format');
-    const daysEl = document.getElementById('days');
-    const hoursEl = document.getElementById('hours');
-    const minutesEl = document.getElementById('minutes');
-    const secondsEl = document.getElementById('seconds');
-    const greetingEl = document.getElementById('greeting-message');
-
-    function updateClock(now) {
-      const year = now.getFullYear();
-      const month = now.getMonth() + 1;
-      const day = now.getDate();
-      const weekday = weekdays[now.getDay()];
-
-      currentDateEl.textContent = `${year}年${month}月${day}日 ${weekday}`;
-
-      let hours = now.getHours();
-      const minutes = now.getMinutes().toString().padStart(2, '0');
-      const seconds = now.getSeconds().toString().padStart(2, '0');
-
-      if (is24Hour) {
-        ampmBadgeEl.classList.add('hidden');
-        currentTimeEl.textContent = `${hours.toString().padStart(2, '0')}:${minutes}:${seconds}`;
-      } else {
-        const period = hours < 12 ? '上午' : '下午';
-        hours = hours % 12 || 12;
-        ampmBadgeEl.textContent = period;
-        ampmBadgeEl.classList.remove('hidden');
-        currentTimeEl.textContent = `${hours.toString().padStart(2, '0')}:${minutes}:${seconds}`;
-      }
-    }
-
-    toggleFormatBtn.addEventListener('click', () => {
-      is24Hour = !is24Hour;
-      toggleFormatBtn.textContent = is24Hour ? '切換 12 小時制' : '切換 24 小時制';
-      updateClock(new Date());
-    });
-
-    function updateCountdown(now) {
-      const targetStart = new Date(TARGET_YEAR, TARGET_MONTH - 1, TARGET_DAY, 0, 0, 0);
-      const targetEnd = new Date(TARGET_YEAR, TARGET_MONTH - 1, TARGET_DAY + 1, 0, 0, 0);
-
-      // 正月初一當天
-      if (now >= targetStart && now < targetEnd) {
-        daysEl.textContent = '00';
-        hoursEl.textContent = '00';
-        minutesEl.textContent = '00';
-        secondsEl.textContent = '00';
-        greetingEl.textContent = '🧧 新年快樂！恭喜發財，萬事如意！ 🏮';
-        greetingEl.classList.add('show', 'pulse');
-        return;
+      function pad(n) {
+        return n < 10 ? '0' + n : String(n);
       }
 
-      // 過了目標日期之後
-      if (now >= targetEnd) {
-        daysEl.textContent = '00';
-        hoursEl.textContent = '00';
-        minutesEl.textContent = '00';
-        secondsEl.textContent = '00';
-        greetingEl.textContent = `🎊 ${TARGET_YEAR} 新年快樂！祝你新的一年平安順心！`;
-        greetingEl.classList.add('show');
-        greetingEl.classList.remove('pulse');
-        return;
+      function updateClock(now) {
+        if (currentDateEl) {
+          currentDateEl.textContent =
+            now.getFullYear() + '年' + (now.getMonth() + 1) + '月' + now.getDate() + '日 ' + weekdays[now.getDay()];
+        }
+        if (!currentTimeEl) return;
+
+        var hours = now.getHours();
+        var minutes = pad(now.getMinutes());
+        var seconds = pad(now.getSeconds());
+
+        if (is24Hour) {
+          if (ampmBadgeEl) ampmBadgeEl.classList.add('hidden');
+          currentTimeEl.textContent = pad(hours) + ':' + minutes + ':' + seconds;
+        } else {
+          var period = hours < 12 ? '上午' : '下午';
+          hours = hours % 12 || 12;
+          if (ampmBadgeEl) {
+            ampmBadgeEl.textContent = period;
+            ampmBadgeEl.classList.remove('hidden');
+          }
+          currentTimeEl.textContent = pad(hours) + ':' + minutes + ':' + seconds;
+        }
       }
 
-      greetingEl.classList.remove('show', 'pulse');
+      function updateCountdown(now) {
+        if (!daysEl || !hoursEl || !minutesEl || !secondsEl) return;
 
-      const difference = Math.max(0, targetStart - now);
-      const days = Math.floor(difference / (1000 * 60 * 60 * 24));
-      const hours = Math.floor((difference % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-      const minutes = Math.floor((difference % (1000 * 60 * 60)) / (1000 * 60));
-      const seconds = Math.floor((difference % (1000 * 60)) / 1000);
+        var targetStart = new Date(TARGET_YEAR, TARGET_MONTH - 1, TARGET_DAY, 0, 0, 0);
+        var targetEnd = new Date(TARGET_YEAR, TARGET_MONTH - 1, TARGET_DAY + 1, 0, 0, 0);
 
-      daysEl.textContent = days.toString().padStart(2, '0');
-      hoursEl.textContent = hours.toString().padStart(2, '0');
-      minutesEl.textContent = minutes.toString().padStart(2, '0');
-      secondsEl.textContent = seconds.toString().padStart(2, '0');
-    }
+        if (now >= targetStart && now < targetEnd) {
+          daysEl.textContent = '00';
+          hoursEl.textContent = '00';
+          minutesEl.textContent = '00';
+          secondsEl.textContent = '00';
+          if (greetingEl) {
+            greetingEl.textContent = '🧧 新年快樂！恭喜發財，萬事如意！ 🏮';
+            greetingEl.classList.add('show', 'pulse');
+          }
+          return;
+        }
 
-    function tick() {
-      const now = new Date();
-      updateClock(now);
-      updateCountdown(now);
-    }
+        if (now >= targetEnd) {
+          daysEl.textContent = '00';
+          hoursEl.textContent = '00';
+          minutesEl.textContent = '00';
+          secondsEl.textContent = '00';
+          if (greetingEl) {
+            greetingEl.textContent = '🎊 ' + TARGET_YEAR + ' 新年快樂！祝你新的一年平安順心！';
+            greetingEl.classList.add('show');
+            greetingEl.classList.remove('pulse');
+          }
+          return;
+        }
 
-    tick();
-    setInterval(tick, 1000);
+        if (greetingEl) {
+          greetingEl.classList.remove('show', 'pulse');
+        }
 
-    // --- Canvas 金粉與紅金紙花特效（自動配合白天／夜景模式變色） ---
-    const canvas = document.getElementById('festive-canvas');
-    const ctx = canvas.getContext('2d');
-    const effectToggle = document.getElementById('effectToggle');
-
-    let width = 0;
-    let height = 0;
-    let particles = [];
-    let effectEnabled = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let animationFrameId = null;
-
-    function resize() {
-      width = canvas.width = window.innerWidth;
-      height = canvas.height = window.innerHeight;
-    }
-
-    class FestiveParticle {
-      constructor() {
-        this.reset(true);
+        var difference = Math.max(0, targetStart - now);
+        daysEl.textContent = pad(Math.floor(difference / (1000 * 60 * 60 * 24)));
+        hoursEl.textContent = pad(Math.floor((difference % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)));
+        minutesEl.textContent = pad(Math.floor((difference % (1000 * 60 * 60)) / (1000 * 60)));
+        secondsEl.textContent = pad(Math.floor((difference % (1000 * 60)) / 1000));
       }
 
-      reset(initial = false) {
-        this.x = Math.random() * width;
-        this.y = initial ? Math.random() * height : -12;
-        this.isConfetti = Math.random() > 0.55;
-        this.size = this.isConfetti ? Math.random() * 3.5 + 2.5 : Math.random() * 2.5 + 1;
-        this.speed = Math.random() * 0.9 + 0.45;
-        this.wind = Math.random() * 0.6 - 0.3;
-        this.angle = Math.random() * Math.PI * 2;
-        this.spin = (Math.random() - 0.5) * 0.04;
-        this.opacity = Math.random() * 0.45 +
+      function tick() {
+        var now = new Date();
+        updateClock(now);
+        updateCountdown(now);
+      }
+
+      if (toggleFormatBtn) {
+        toggleFormatBtn.addEventListener('click', function () {
+          is24Hour = !is24Hour;
+          toggleFormatBtn.textContent = is24Hour ? '切換 12 小時制' : '切換 24 小時制';
+          updateClock(new Date());
+        });
+      }
+
+      tick();
+      setInterval(tick, 1000);
+    })();
+
+    // 2. 深淺色模式切換
+    try {
+      var themeToggle = document.getElementById('themeToggle');
+      if (themeToggle) {
+        themeToggle.addEventListener('click', function () {
+          document.body.classList.toggle('dark');
+          var isDark = document.body.classList.contains('dark');
+          themeToggle.textContent = isDark ? '☀️ 白天喜慶' : '🏮 除夕夜景';
+        });
+      }
+    } catch (e) {}
+
+    // 3. Canvas 金粉與紅金紙花特效
+    try {
+      var canvas = document.getElementById('festive-canvas');
+      var ctx = canvas ? canvas.getContext('2d') : null;
+      var effectToggle = document.getElementById('effectToggle');
+
+      if (canvas && ctx) {
+        var width = 0;
+        var height = 0;
+        var particles = [];
+        var effectEnabled = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        var animationFrameId = null;
+
+        function resize() {
+          width = canvas.width = window.innerWidth;
+          height = canvas.height = window.innerHeight;
+        }
+
+        function createParticle(initial) {
+          var isConfetti = Math.random() > 0.55;
+          return {
+            x: Math.random() * width,
+            y: initial ? Math.random() * height : -12,
+            isConfetti: isConfetti,
+            size: isConfetti ? Math.random() * 3.5 + 2.5 : Math.random() * 2.5 + 1,
+            speed: Math.random() * 0.9 + 0.45,
+            wind: Math.random() * 0.6 - 0.3,
+            angle: Math.random() * Math.PI * 2,
+            spin: (Math.random() - 0.5) * 0.04,
+            opacity: Math.random() * 0.45 + 0.3,
+            colorIndex: Math.floor(Math.random() * 3)
+          };
+        }
+
+        function resetParticle(p) {
+          var np = createParticle(false);
+          p.x = np.x;
+          p.y = np.y;
+          p.isConfetti = np.isConfetti;
+          p.size = np.size;
+          p.speed = np.speed;
+          p.wind = np.wind;
+          p.angle = np.angle;
+          p.spin = np.spin;
+          p.opacity = np.opacity;
+          p.colorIndex = np.colorIndex;
+        }
+
+        function initParticles() {
+          particles = [];
+          var count = window.innerWidth < 768 ? 55 : 110;
+          for (var i = 0; i < count; i++) {
+            particles.push(createParticle(true));
+          }
+        }
+
+        function animate() {
+          if (!effectEnabled) {
+            animationFrameId = null;
+            return;
+          }
+          ctx.clearRect(0, 0, width, height);
+          var isDark = document.body.classList.contains('dark');
+          var palette = isDark
+            ? ['253, 224, 71', '251, 191, 36', '248, 113, 113']
+            : ['217, 119, 6', '220, 38, 38', '245, 158, 11'];
+
+          for (var i = 0; i < particles.length; i++) {
+            var p = particles[i];
+            p.y += p.speed;
+            p.x += p.wind;
+            p.angle += p.spin;
+            if (p.y > height + 12) resetParticle(p);
+            if (p.x > width + 10) p.x = -10;
+            if (p.x < -10) p.x = width + 10;
+
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.angle);
+            ctx.fillStyle = 'rgba(' + palette[p.colorIndex] + ', ' + p.opacity + ')';
+            if (p.isConfetti) {
+              ctx.fillRect(-p.size, -p.size * 0.55, p.size * 2, p.size * 1.1);
+            } else {
+              ctx.beginPath();
+              ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
+          }
+          animationFrameId = requestAnimationFrame(animate);
+        }
+
+        function updateEffectUI() {
+          if (effectToggle) {
+            effectToggle.textContent = effectEnabled ? '🎆 暫停特效' : '🎆 開啟特效';
+          }
+        }
+
+        if (effectToggle) {
+          effectToggle.addEventListener('click', function () {
+            effectEnabled = !effectEnabled;
+            updateEffectUI();
+            if (effectEnabled) {
+              if (!animationFrameId) animate();
+            } else {
+              if (animationFrameId) {
+                cancelAnimationFrame(animationFrameId);
+                animationFrameId = null;
+              }
+              ctx.clearRect(0, 0, width, height);
+            }
+          });
+        }
+
+        window.addEventListener('resize', function () {
+          resize();
+          initParticles();
+        });
+
+        resize();
+        initParticles();
+        updateEffectUI();
+        if (effectEnabled) animate();
+      }
+    } catch (e) {}
+  </script>
+</body>
+</html>
